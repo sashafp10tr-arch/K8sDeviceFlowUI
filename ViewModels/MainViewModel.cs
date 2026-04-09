@@ -232,12 +232,16 @@ public class MainViewModel : ObservableObject
             return;
         }
 
+        var kubeConfigPath = string.IsNullOrWhiteSpace(KubeConfigPath) ? string.Empty : KubeConfigPath;
+        if (string.IsNullOrWhiteSpace(kubeConfigPath))
+            throw new ArgumentException("Please provide a kubeconfig path.");
+
         IsLoading = true;
         StatusMessage = $"Opening file browser for {pod.Name}...";
 
         try
         {
-            await _logViewer.ShowMcFileBrowserAsync(pod.Name);
+            await _logViewer.ShowMcFileBrowserAsync(pod.Name, SelectedNamespace, kubeConfigPath);
             StatusMessage = "File browser closed.";
         }
         catch (Exception ex)

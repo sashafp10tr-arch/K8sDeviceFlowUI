@@ -28,6 +28,9 @@ public partial class FileBrowserWindow : Window
             // Set initial visibility
             FileBrowser.Visibility = vm.IsViewingFile ? Visibility.Collapsed : Visibility.Visible;
             FileViewer.Visibility = vm.IsViewingFile ? Visibility.Visible : Visibility.Collapsed;
+            
+            // Set focus to the list
+            FileBrowser.Focus();
         }
     }
 
@@ -35,10 +38,69 @@ public partial class FileBrowserWindow : Window
     {
         base.OnKeyDown(e);
 
-        if (e.Key == Key.F3 && DataContext is FileBrowserViewModel vm)
+        if (DataContext is not FileBrowserViewModel vm)
+            return;
+
+        switch (e.Key)
         {
-            vm.ViewFileCommand.Execute(null);
-            e.Handled = true;
+            case Key.F3:
+                vm.ViewFileCommand.Execute(null);
+                e.Handled = true;
+                break;
+
+            case Key.Enter:
+                vm.NavigateToCommand.Execute(null);
+                e.Handled = true;
+                break;
+
+            case Key.Escape:
+                if (vm.IsViewingFile)
+                {
+                    vm.CloseViewerCommand.Execute(null);
+                    e.Handled = true;
+                }
+                break;
+
+            case Key.Back:
+                vm.NavigateUpCommand.Execute(null);
+                e.Handled = true;
+                break;
+
+            case Key.Up:
+                if (FileBrowser.Visibility == Visibility.Visible && FileBrowser.SelectedIndex > 0)
+                {
+                    FileBrowser.SelectedIndex--;
+                    FileBrowser.ScrollIntoView(FileBrowser.SelectedItem);
+                    e.Handled = true;
+                }
+                break;
+
+            case Key.Down:
+                if (FileBrowser.Visibility == Visibility.Visible && FileBrowser.SelectedIndex < FileBrowser.Items.Count - 1)
+                {
+                    FileBrowser.SelectedIndex++;
+                    FileBrowser.ScrollIntoView(FileBrowser.SelectedItem);
+                    e.Handled = true;
+                }
+                break;
+
+            case Key.Home:
+                if (FileBrowser.Visibility == Visibility.Visible)
+                {
+                    FileBrowser.SelectedIndex = 0;
+                    FileBrowser.ScrollIntoView(FileBrowser.SelectedItem);
+                    e.Handled = true;
+                }
+                break;
+
+            case Key.End:
+                if (FileBrowser.Visibility == Visibility.Visible && FileBrowser.Items.Count > 0)
+                {
+                    FileBrowser.SelectedIndex = FileBrowser.Items.Count - 1;
+                    FileBrowser.ScrollIntoView(FileBrowser.SelectedItem);
+                    e.Handled = true;
+                }
+                break;
         }
     }
 }

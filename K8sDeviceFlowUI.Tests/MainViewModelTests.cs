@@ -154,6 +154,9 @@ public class MainViewModelTests
 
         public Task<string> GetPodLogsAsync(string podName, string namespaceName, string kubeConfigPath, IProgress<string>? kubectlOutputProgress, CancellationToken ct = default)
             => Task.FromResult(string.Empty);
+
+        public Task<string> ExecutePodCommandAsync(string podName, string namespaceName, string kubeConfigPath, string command, IProgress<string>? kubectlOutputProgress, CancellationToken ct = default)
+            => Task.FromResult(string.Empty);
     }
 
     private sealed class FakeLogViewerService : ILogViewerService
@@ -166,7 +169,7 @@ public class MainViewModelTests
 
         public Task ShowMcLikeViewerAsync(string podName, string logContent) => Task.CompletedTask;
 
-        public Task ShowMcFileBrowserAsync(string podName) => Task.CompletedTask;
+        public Task ShowMcFileBrowserAsync(string podName, string namespaceName, string kubeConfigPath) => Task.CompletedTask;
     }
 
     private sealed class FakeClipboardService : IClipboardService

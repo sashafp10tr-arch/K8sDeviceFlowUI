@@ -1,3 +1,4 @@
+using System;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
@@ -29,18 +30,13 @@ public class LogViewerService : ILogViewerService
         });
     }
 
-    public Task ShowMcFileBrowserAsync(string podName)
+    public Task ShowMcFileBrowserAsync(string podName, string namespaceName, string kubeConfigPath)
     {
-        var vm = new FileBrowserViewModel(podName, "/");
+        var vm = new FileBrowserViewModel(podName, namespaceName, kubeConfigPath, "/");
         var window = new FileBrowserWindow { DataContext = vm };
         window.ShowDialog();
         return Task.CompletedTask;
     }
 
-    public Task ShowMcLikeViewerAsync(string podName, string logContent)
-    {
-        // Legacy implementation - not used anymore
-        return Task.CompletedTask;
-    }
+    public Task ShowMcLikeViewerAsync(string podName, string logContent) => Task.CompletedTask;
 }
-

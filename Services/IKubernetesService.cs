@@ -19,5 +19,13 @@ public interface IKubernetesService
         string kubeConfigPath,
         IProgress<string>? kubectlOutputProgress,
         CancellationToken ct = default);
+
+    Task<string> ExecutePodCommandAsync(
+        string podName,
+        string namespaceName,
+        string kubeConfigPath,
+        string command,
+        IProgress<string>? kubectlOutputProgress,
+        CancellationToken ct = default);
 }
 

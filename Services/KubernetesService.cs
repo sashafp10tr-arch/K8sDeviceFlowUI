@@ -145,6 +145,33 @@ public class KubernetesService : IKubernetesService
         return stdOut;
     }
 
+    public async Task<string> ExecutePodCommandAsync(
+        string podName,
+        string namespaceName,
+        string kubeConfigPath,
+        string command,
+        IProgress<string>? kubectlOutputProgress,
+        CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(podName))
+            throw new ArgumentException("podName is required.", nameof(podName));
+        if (string.IsNullOrWhiteSpace(namespaceName))
+            namespaceName = "default";
+        if (string.IsNullOrWhiteSpace(kubeConfigPath))
+            throw new ArgumentException("kubeConfigPath is required.", nameof(kubeConfigPath));
+        if (string.IsNullOrWhiteSpace(command))
+            throw new ArgumentException("command is required.", nameof(command));
+
+        var args =
+            $"-n \"{namespaceName}\" --kubeconfig \"{kubeConfigPath}\" exec \"{podName}\" -- {command}";
+
+        var (exitCode, stdOut, stdErr) = await RunKubectlAsync(args, kubectlOutputProgress, ct).ConfigureAwait(false);
+        if (exitCode != 0)
+            throw new InvalidOperationException($"kubectl exec failed: {stdErr}".Trim());
+
+        return stdOut;
+    }
+
     internal static PodInfo MapPodInfo(PodDto pod)
     {
         var containerStatuses = pod.Status?.ContainerStatuses ?? new List<ContainerStatusDto>();
