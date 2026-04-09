@@ -1,0 +1,23 @@
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using K8sDeviceFlowUI.Models;
+
+namespace K8sDeviceFlowUI.Services;
+
+public interface IKubernetesService
+{
+    Task<IEnumerable<PodInfo>> GetPodsAsync(
+        string namespaceName,
+        string kubeConfigPath,
+        IProgress<string>? kubectlOutputProgress,
+        CancellationToken ct = default);
+
+    Task<string> GetPodLogsAsync(
+        string podName,
+        string namespaceName,
+        string kubeConfigPath,
+        IProgress<string>? kubectlOutputProgress,
+        CancellationToken ct = default);
+}
+

@@ -1,0 +1,6 @@
+.vs/
+**/bin/
+**/obj/
+Settings/general.settings.json
+Settings/development.settings.json
+!Settings/*.example.json

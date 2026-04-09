@@ -1,0 +1,28 @@
+<Window x:Class="K8sDeviceFlowUI.Views.LogsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="{Binding PodName}"
+        Height="550" Width="900">
+    <DockPanel Margin="10" Background="{DynamicResource AppBgBrush}">
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
+            <Label Content="Search:" VerticalAlignment="Center"/>
+            <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Width="240" Margin="5,0"/>
+            <Button Content="Find" Command="{Binding SearchCommand}" Margin="5,0"/>
+            <Button Content="Open in External Viewer"
+                    Command="{Binding OpenExternalCommand}"
+                    Margin="20,0,0,0"/>
+        </StackPanel>
+
+        <FlowDocumentScrollViewer Document="{Binding LogDocument}"
+                                  FontFamily="Consolas"
+                                  FontSize="12"
+                                  VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Auto"
+                                  Background="{DynamicResource PanelBrush}"
+                                  Foreground="{DynamicResource PrimaryTextBrush}"
+                                  BorderBrush="{DynamicResource CardBorderBrush}"
+                                  BorderThickness="1"
+                                  IsToolBarVisible="False" />
+    </DockPanel>
+</Window>
+

@@ -1,0 +1,40 @@
+using System.Diagnostics;
+using System.IO;
+using System.Text;
+using System.Threading.Tasks;
+using K8sDeviceFlowUI.ViewModels;
+using K8sDeviceFlowUI.Views;
+
+namespace K8sDeviceFlowUI.Services;
+
+public class LogViewerService : ILogViewerService
+{
+    public Task ShowLogsAsync(string podName, string logContent)
+    {
+        var vm = new LogsViewModel(podName, logContent);
+        var window = new LogsWindow { DataContext = vm };
+        window.ShowDialog();
+        return Task.CompletedTask;
+    }
+
+    public void OpenInExternalViewer(string logContent)
+    {
+        var tempFile = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}.log");
+        File.WriteAllText(tempFile, logContent, Encoding.UTF8);
+
+        Process.Start(new ProcessStartInfo
+        {
+            FileName = tempFile,
+            UseShellExecute = true
+        });
+    }
+
+    public Task ShowMcLikeViewerAsync(string podName, string logContent)
+    {
+        var vm = new McLikeViewerViewModel(podName, logContent);
+        var window = new McLikeViewerWindow { DataContext = vm };
+        window.ShowDialog();
+        return Task.CompletedTask;
+    }
+}
+
