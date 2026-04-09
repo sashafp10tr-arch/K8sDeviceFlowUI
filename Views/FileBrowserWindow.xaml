@@ -1,0 +1,60 @@
+<Window x:Class="K8sDeviceFlowUI.Views.FileBrowserWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="File Browser (MC-style)"
+        Height="550" Width="900">
+    <DockPanel Margin="10" Background="{DynamicResource AppBgBrush}">
+        <!-- Top toolbar -->
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
+            <Button Content="Up" Command="{Binding NavigateUpCommand}" Width="60" Margin="5,0"/>
+            <Button Content="Enter" Command="{Binding NavigateToCommand}" Width="60" Margin="5,0"/>
+            <Button Content="View (F3)" Command="{Binding ViewFileCommand}" Width="80" Margin="5,0"/>
+            <Button Content="Close" Command="{Binding CloseViewerCommand}" Width="60" Margin="5,0"/>
+            <TextBlock Text="{Binding CurrentPath}" VerticalAlignment="Center" Margin="20,0,0,0" 
+                       Foreground="{DynamicResource PrimaryTextBrush}"/>
+        </StackPanel>
+
+        <!-- File browser when not viewing file -->
+        <ListBox x:Name="FileBrowser"
+                 DockPanel.Dock="Top"
+                 ItemsSource="{Binding FileEntries}" 
+                 SelectedItem="{Binding SelectedEntry}"
+                 Background="{DynamicResource PanelBrush}"
+                 Foreground="{DynamicResource PrimaryTextBrush}"
+                 BorderBrush="{DynamicResource CardBorderBrush}"
+                 BorderThickness="1"
+                 FontFamily="Consolas"
+                 FontSize="12">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="250"/>
+                            <ColumnDefinition Width="80"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="{Binding DisplayName}" />
+                        <TextBlock Grid.Column="1" Text="{Binding SizeDisplay}" />
+                        <TextBlock Grid.Column="2" Text="{Binding Modified, StringFormat='yyyy-MM-dd HH:mm:ss'}" />
+                    </Grid>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+
+        <!-- File content viewer -->
+        <ScrollViewer x:Name="FileViewer"
+                      DockPanel.Dock="Top" 
+                      VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Auto"
+                      Background="{DynamicResource PanelBrush}"
+                      Foreground="{DynamicResource PrimaryTextBrush}"
+                      BorderBrush="{DynamicResource CardBorderBrush}"
+                      BorderThickness="1">
+            <TextBlock Text="{Binding FileContent}"
+                       FontFamily="Consolas"
+                       FontSize="12"
+                       TextWrapping="Wrap"
+                       Padding="10"/>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

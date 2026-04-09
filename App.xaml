@@ -7,6 +7,8 @@
     <Application.Resources>
         <ResourceDictionary>
             <conv:InverseBooleanConverter x:Key="InverseBooleanConverter" />
+            <conv:BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
+            <conv:InverseBooleanToVisibilityConverter x:Key="InverseBooleanToVisibilityConverter" />
             <ResourceDictionary.MergedDictionaries>
                 <!-- Default skin; can be swapped at runtime -->
                 <ResourceDictionary Source="/K8sDeviceFlowUI;component/Skins/WinampClassic.xaml" />

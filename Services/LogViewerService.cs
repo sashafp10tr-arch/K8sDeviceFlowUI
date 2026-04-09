@@ -29,11 +29,17 @@ public class LogViewerService : ILogViewerService
         });
     }
 
+    public Task ShowMcFileBrowserAsync(string podName)
+    {
+        var vm = new FileBrowserViewModel(podName, "/");
+        var window = new FileBrowserWindow { DataContext = vm };
+        window.ShowDialog();
+        return Task.CompletedTask;
+    }
+
     public Task ShowMcLikeViewerAsync(string podName, string logContent)
     {
-        var vm = new McLikeViewerViewModel(podName, logContent);
-        var window = new McLikeViewerWindow { DataContext = vm };
-        window.ShowDialog();
+        // Legacy implementation - not used anymore
         return Task.CompletedTask;
     }
 }

@@ -165,6 +165,8 @@ public class MainViewModelTests
         }
 
         public Task ShowMcLikeViewerAsync(string podName, string logContent) => Task.CompletedTask;
+
+        public Task ShowMcFileBrowserAsync(string podName) => Task.CompletedTask;
     }
 
     private sealed class FakeClipboardService : IClipboardService

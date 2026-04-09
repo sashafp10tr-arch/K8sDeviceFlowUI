@@ -232,24 +232,18 @@ public class MainViewModel : ObservableObject
             return;
         }
 
-        var kubeConfigPath = string.IsNullOrWhiteSpace(KubeConfigPath) ? string.Empty : KubeConfigPath;
-        if (string.IsNullOrWhiteSpace(kubeConfigPath))
-            throw new ArgumentException("Please provide a kubeconfig path.");
-
         IsLoading = true;
-        StatusMessage = $"Fetching logs for {pod.Name} in MC viewer...";
+        StatusMessage = $"Opening file browser for {pod.Name}...";
 
         try
         {
-            var progress = new Progress<string>(line => StatusMessage = line);
-            var logs = await _k8s.GetPodLogsAsync(pod.Name, SelectedNamespace, kubeConfigPath, progress);
-            await _logViewer.ShowMcLikeViewerAsync(pod.Name, logs);
-            StatusMessage = "MC viewer displayed.";
+            await _logViewer.ShowMcFileBrowserAsync(pod.Name);
+            StatusMessage = "File browser closed.";
         }
         catch (Exception ex)
         {
-            StatusMessage = $"Failed to open MC viewer: {ex.Message}";
-            System.Windows.MessageBox.Show(ex.Message, "MC Viewer Error", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+            StatusMessage = $"Failed to open file browser: {ex.Message}";
+            System.Windows.MessageBox.Show(ex.Message, "File Browser Error", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
         }
         finally
         {

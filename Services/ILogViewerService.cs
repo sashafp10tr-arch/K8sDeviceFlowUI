@@ -7,5 +7,6 @@ public interface ILogViewerService
     Task ShowLogsAsync(string podName, string logContent);
     void OpenInExternalViewer(string logContent);
     Task ShowMcLikeViewerAsync(string podName, string logContent);
+    Task ShowMcFileBrowserAsync(string podName);
 }
 
