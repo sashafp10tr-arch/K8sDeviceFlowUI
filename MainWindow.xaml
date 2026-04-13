@@ -69,9 +69,12 @@
                 <ComboBox Width="150"
                       Margin="5,0,10,0"
                       SelectedValuePath="Tag"
-                      SelectedValue="{Binding SelectedSkin, UpdateSourceTrigger=PropertyChanged}">
+                      SelectedValue="{Binding SelectedSkin, UpdateSourceTrigger=PropertyChanged}"
+                      Foreground="{DynamicResource PrimaryTextBrush}">
                     <ComboBoxItem Content="Winamp Classic" Tag="Skins/WinampClassic.xaml"/>
                     <ComboBoxItem Content="Winamp Modern" Tag="Skins/WinampModern.xaml"/>
+                    <ComboBoxItem Content="Matrix" Tag="Skins/Matrix.xaml"/>
+                    <ComboBoxItem Content="Notepad++ Brown" Tag="Skins/NotepadBrown.xaml"/>
                 </ComboBox>
                 <Label Content="Namespace:" VerticalAlignment="Center"/>
                                 <ComboBox ItemsSource="{Binding NamespaceHistory}"
@@ -79,14 +82,16 @@
                                                     Width="180"
                                                     Margin="5,0"
                                                     IsEditable="True"
-                                                    IsTextSearchEnabled="False"/>
+                                                    IsTextSearchEnabled="False"
+                                                    Foreground="{DynamicResource PrimaryTextBrush}"/>
                 <Label Content="Kubeconfig:" VerticalAlignment="Center" Margin="15,0,0,0"/>
                                 <ComboBox ItemsSource="{Binding KubeConfigHistory}"
                                                     Text="{Binding KubeConfigPath, UpdateSourceTrigger=PropertyChanged}"
                                                     Width="320"
                                                     Margin="5,0"
                                                     IsEditable="True"
-                                                    IsTextSearchEnabled="False"/>
+                                                    IsTextSearchEnabled="False"
+                                                    Foreground="{DynamicResource PrimaryTextBrush}"/>
                 <Button Content="Load Pods"
                     Style="{DynamicResource PrimaryButtonStyle}"
                     Command="{Binding LoginAndLoadCommand}"
@@ -111,155 +116,207 @@
             </StackPanel>
         </Border>
 
+        <!-- Filter bar -->
+        <Border Grid.Row="1"
+                Background="{DynamicResource PanelBrush}"
+                BorderBrush="{DynamicResource CardBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="12"
+                Padding="10"
+                Margin="0,0,0,10">
+            <StackPanel Orientation="Horizontal">
+                <Label Content="Filter Pods:" VerticalAlignment="Center"/>
+                <ComboBox x:Name="PodFilterComboBox"
+                          ItemsSource="{Binding PodFilterHistory}"
+                          Text="{Binding PodFilter, UpdateSourceTrigger=PropertyChanged}"
+                          IsEditable="True"
+                          IsTextSearchEnabled="False"
+                          Width="280"
+                          Margin="5,0"
+                          VerticalAlignment="Center"
+                          ToolTip="Filter pods by name (contains)"
+                          LostKeyboardFocus="PodFilterComboBox_LostKeyboardFocus"
+                          DropDownClosed="PodFilterComboBox_DropDownClosed">
+                    <ComboBox.InputBindings>
+                        <KeyBinding Key="Enter" Command="{Binding CommitPodFilterCommand}" />
+                        <KeyBinding Key="Escape" Command="{Binding ClearPodFilterCommand}" />
+                    </ComboBox.InputBindings>
+                </ComboBox>
+                <Button Content="✕"
+                        Width="34"
+                        Height="28"
+                        Margin="6,0,0,0"
+                        Padding="0"
+                        VerticalAlignment="Center"
+                        Style="{DynamicResource PrimaryButtonStyle}"
+                        Command="{Binding ClearPodFilterCommand}"
+                        ToolTip="Clear filter"/>
+            </StackPanel>
+        </Border>
+
         <!-- Pods list with clickable items -->
         <GroupBox Grid.Row="2" Header="Pods" Margin="0,5,0,5" Grid.RowSpan="2">
-            <ListBox ItemsSource="{Binding Pods}" SelectedItem="{Binding SelectedPod}">
-                <ListBox.ItemTemplate>
-                    <DataTemplate>
-                        <Border x:Name="PodCard"
-                            Margin="0,6,0,6"
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly">
+                <ItemsControl ItemsSource="{Binding FilteredPods}" x:Name="PodsItemsControl">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel IsItemsHost="True" Orientation="Horizontal"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemContainerStyle>
+                        <Style TargetType="{x:Type ContentPresenter}">
+                            <Setter Property="Width" Value="450"/>
+                            <Setter Property="Margin" Value="8"/>
+                        </Style>
+                    </ItemsControl.ItemContainerStyle>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border x:Name="PodCard"
                                 Padding="14"
                                 CornerRadius="14"
                                 Background="{DynamicResource CardBrush}"
                                 BorderBrush="{DynamicResource CardBorderBrush}"
-                                BorderThickness="1">
-                            <Border.Effect>
-                                <DropShadowEffect BlurRadius="18" ShadowDepth="4" Opacity="0.28" Color="#000000"/>
-                            </Border.Effect>
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
+                                BorderThickness="1"
+                                Cursor="Hand"
+                                MouseDown="PodCard_MouseDown">
+                                <Border.Effect>
+                                    <DropShadowEffect BlurRadius="18" ShadowDepth="4" Opacity="0.28" Color="#000000"/>
+                                </Border.Effect>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
 
-                                <StackPanel>
-                                    <TextBlock Text="{Binding Name}"
-                                               FontWeight="SemiBold"
-                                               FontSize="14"
-                                               Foreground="{DynamicResource PrimaryTextBrush}"
-                                               TextTrimming="CharacterEllipsis"/>
-
-                                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                        <Border x:Name="StatusPill"
-                                                CornerRadius="999"
-                                                Padding="8,3"
-                                                Background="#1A2B1F"
-                                                BorderBrush="#2E5A3C"
-                                                BorderThickness="1">
-                                            <TextBlock Text="{Binding Status}"
-                                                       FontSize="11"
-                                                       Foreground="{DynamicResource AccentBrush}"
-                                                       FontWeight="SemiBold"/>
-                                        </Border>
-
-                                        <TextBlock Text="Ready"
-                                                   Margin="10,0,0,0"
-                                                   VerticalAlignment="Center"
-                                                   FontSize="11"
-                                                   Foreground="{DynamicResource MutedTextBrush}"/>
-                                        <TextBlock Text="{Binding ReadySummary}"
-                                                   Margin="4,0,0,0"
-                                                   VerticalAlignment="Center"
-                                                   FontSize="11"
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Name}"
+                                                   FontWeight="SemiBold"
+                                                   FontSize="14"
                                                    Foreground="{DynamicResource PrimaryTextBrush}"
-                                                   FontWeight="SemiBold"/>
-
-                                        <TextBlock Text="Restarts"
-                                                   Margin="10,0,0,0"
-                                                   VerticalAlignment="Center"
-                                                   FontSize="11"
-                                                   Foreground="{DynamicResource MutedTextBrush}"/>
-                                        <TextBlock x:Name="RestartText"
-                                                   Text="{Binding RestartSummary}"
-                                                   Margin="4,0,0,0"
-                                                   VerticalAlignment="Center"
-                                                   FontSize="11"
-                                                   Foreground="{DynamicResource PrimaryTextBrush}"/>
-
-                                        <TextBlock Text="Age"
-                                                   Margin="10,0,0,0"
-                                                   VerticalAlignment="Center"
-                                                   FontSize="11"
-                                                   Foreground="{DynamicResource MutedTextBrush}"/>
-                                        <TextBlock Text="{Binding RunningTime}"
-                                                   Margin="4,0,0,0"
-                                                   VerticalAlignment="Center"
-                                                   FontSize="11"
-                                                   Foreground="{DynamicResource PrimaryTextBrush}"/>
-                                    </StackPanel>
-
-                                    <TextBlock x:Name="CrashHint"
-                                               Text="Crash detected. Use Logs or MC Viewer for investigation."
-                                               Margin="0,6,0,0"
-                                               FontSize="11"
-                                               FontWeight="SemiBold"
-                                               Foreground="#FF9B9B"
-                                               Visibility="Collapsed"/>
-
-                                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                        <TextBlock Text="Node: "
-                                                   FontSize="11"
-                                                   Foreground="{DynamicResource MutedTextBrush}"/>
-                                        <TextBlock Text="{Binding Node}"
-                                                   FontSize="11"
-                                                   Foreground="{DynamicResource MutedTextBrush}"
                                                    TextTrimming="CharacterEllipsis"/>
-                                    </StackPanel>
-                                </StackPanel>
 
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Button Content="Logs"
-                                            Style="{DynamicResource CardButtonStyle}"
-                                            Command="{Binding DataContext.ViewLogsCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
-                                            CommandParameter="{Binding}"/>
-                                    <Button Content="MC Viewer"
-                                            Style="{DynamicResource CardButtonStyle}"
-                                            Command="{Binding DataContext.ViewMcLikeViewerCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
-                                            CommandParameter="{Binding}"
-                                            Margin="8,0,0,0"/>
-                                </StackPanel>
-                            </Grid>
-                            <Border.Style>
-                                <Style TargetType="{x:Type Border}">
-                                    <Style.Triggers>
-                                        <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
-                                        </Trigger>
-                                        <DataTrigger Binding="{Binding IsCrashLoopBackOff}" Value="True">
-                                            <Setter Property="BorderBrush" Value="#FF4A4A"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Border.Style>
-                        </Border>
-                        <DataTemplate.Triggers>
-                            <!-- Status color mapping -->
-                            <DataTrigger Binding="{Binding Status}" Value="Running">
-                                <Setter TargetName="StatusPill" Property="Background" Value="#0B2A1A"/>
-                                <Setter TargetName="StatusPill" Property="BorderBrush" Value="#41FF7A"/>
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding Status}" Value="Pending">
-                                <Setter TargetName="StatusPill" Property="Background" Value="#2A220B"/>
-                                <Setter TargetName="StatusPill" Property="BorderBrush" Value="#FFD24A"/>
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding Status}" Value="Failed">
-                                <Setter TargetName="StatusPill" Property="Background" Value="#2A0B0B"/>
-                                <Setter TargetName="StatusPill" Property="BorderBrush" Value="#FF4A4A"/>
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding Status}" Value="CrashLoopBackOff">
-                                <Setter TargetName="StatusPill" Property="Background" Value="#2A0B0B"/>
-                                <Setter TargetName="StatusPill" Property="BorderBrush" Value="#FF4A4A"/>
-                                <Setter TargetName="CrashHint" Property="Visibility" Value="Visible"/>
-                                <Setter TargetName="RestartText" Property="Foreground" Value="#FF9B9B"/>
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding Status}" Value="Succeeded">
-                                <Setter TargetName="StatusPill" Property="Background" Value="#0B1B2A"/>
-                                <Setter TargetName="StatusPill" Property="BorderBrush" Value="#4AD2FF"/>
-                            </DataTrigger>
-                        </DataTemplate.Triggers>
-                    </DataTemplate>
-                </ListBox.ItemTemplate>
-            </ListBox>
+                                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                            <Border x:Name="StatusPill"
+                                                    CornerRadius="999"
+                                                    Padding="8,3"
+                                                    Background="#1A2B1F"
+                                                    BorderBrush="#2E5A3C"
+                                                    BorderThickness="1">
+                                                <TextBlock Text="{Binding Status}"
+                                                           FontSize="11"
+                                                           Foreground="{DynamicResource AccentBrush}"
+                                                           FontWeight="SemiBold"/>
+                                            </Border>
+
+                                            <TextBlock Text="Ready"
+                                                       Margin="10,0,0,0"
+                                                       VerticalAlignment="Center"
+                                                       FontSize="11"
+                                                       Foreground="{DynamicResource MutedTextBrush}"/>
+                                            <TextBlock Text="{Binding ReadySummary}"
+                                                       Margin="4,0,0,0"
+                                                       VerticalAlignment="Center"
+                                                       FontSize="11"
+                                                       Foreground="{DynamicResource PrimaryTextBrush}"
+                                                       FontWeight="SemiBold"/>
+
+                                            <TextBlock Text="Restarts"
+                                                       Margin="10,0,0,0"
+                                                       VerticalAlignment="Center"
+                                                       FontSize="11"
+                                                       Foreground="{DynamicResource MutedTextBrush}"/>
+                                            <TextBlock x:Name="RestartText"
+                                                       Text="{Binding RestartSummary}"
+                                                       Margin="4,0,0,0"
+                                                       VerticalAlignment="Center"
+                                                       FontSize="11"
+                                                       Foreground="{DynamicResource PrimaryTextBrush}"/>
+
+                                            <TextBlock Text="Age"
+                                                       Margin="10,0,0,0"
+                                                       VerticalAlignment="Center"
+                                                       FontSize="11"
+                                                       Foreground="{DynamicResource MutedTextBrush}"/>
+                                            <TextBlock Text="{Binding RunningTime}"
+                                                       Margin="4,0,0,0"
+                                                       VerticalAlignment="Center"
+                                                       FontSize="11"
+                                                       Foreground="{DynamicResource PrimaryTextBrush}"/>
+                                        </StackPanel>
+
+                                        <TextBlock x:Name="CrashHint"
+                                                   Text="Crash detected. Use Logs or MC Viewer for investigation."
+                                                   Margin="0,6,0,0"
+                                                   FontSize="11"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="#FF9B9B"
+                                                   Visibility="Collapsed"/>
+
+                                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                            <TextBlock Text="Node: "
+                                                       FontSize="11"
+                                                       Foreground="{DynamicResource MutedTextBrush}"/>
+                                            <TextBlock Text="{Binding Node}"
+                                                       FontSize="11"
+                                                       Foreground="{DynamicResource MutedTextBrush}"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Content="Logs"
+                                                Style="{DynamicResource CardButtonStyle}"
+                                                Command="{Binding DataContext.ViewLogsCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding}"/>
+                                        <Button Content="MC Viewer"
+                                                Style="{DynamicResource CardButtonStyle}"
+                                                Command="{Binding DataContext.ViewMcLikeViewerCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding}"
+                                                Margin="8,0,0,0"/>
+                                    </StackPanel>
+                                </Grid>
+                                <Border.Style>
+                                    <Style TargetType="{x:Type Border}">
+                                        <Style.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                            </Trigger>
+                                            <DataTrigger Binding="{Binding IsCrashLoopBackOff}" Value="True">
+                                                <Setter Property="BorderBrush" Value="#FF4A4A"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                            </Border>
+                            <DataTemplate.Triggers>
+                                <!-- Status color mapping -->
+                                <DataTrigger Binding="{Binding Status}" Value="Running">
+                                    <Setter TargetName="StatusPill" Property="Background" Value="#0B2A1A"/>
+                                    <Setter TargetName="StatusPill" Property="BorderBrush" Value="#41FF7A"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Status}" Value="Pending">
+                                    <Setter TargetName="StatusPill" Property="Background" Value="#2A220B"/>
+                                    <Setter TargetName="StatusPill" Property="BorderBrush" Value="#FFD24A"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Status}" Value="Failed">
+                                    <Setter TargetName="StatusPill" Property="Background" Value="#2A0B0B"/>
+                                    <Setter TargetName="StatusPill" Property="BorderBrush" Value="#FF4A4A"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Status}" Value="CrashLoopBackOff">
+                                    <Setter TargetName="StatusPill" Property="Background" Value="#2A0B0B"/>
+                                    <Setter TargetName="StatusPill" Property="BorderBrush" Value="#FF4A4A"/>
+                                    <Setter TargetName="CrashHint" Property="Visibility" Value="Visible"/>
+                                    <Setter TargetName="RestartText" Property="Foreground" Value="#FF9B9B"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Status}" Value="Succeeded">
+                                    <Setter TargetName="StatusPill" Property="Background" Value="#0B1B2A"/>
+                                    <Setter TargetName="StatusPill" Property="BorderBrush" Value="#4AD2FF"/>
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
         </GroupBox>
 
         <StatusBar Grid.Row="4" Margin="0,8,0,0">

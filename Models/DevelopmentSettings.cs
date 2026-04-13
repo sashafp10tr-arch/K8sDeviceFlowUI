@@ -2,7 +2,8 @@ namespace K8sDeviceFlowUI.Models;
 
 public sealed class DevelopmentSettings
 {
-    public string DefaultNamespace { get; set; } = string.Empty;
-    public string DefaultKubeConfigPath { get; set; } = string.Empty;
-    public string DefaultSkin { get; set; } = string.Empty;
+    // Defaults shown when no settings are configured yet.
+    public string DefaultNamespace { get; set; } = "pep-eiap-europe-isalespt-dev";
+    public string DefaultKubeConfigPath { get; set; } = @"c:\k8s\isalespl-dev1.kcfg";
+    public string DefaultSkin { get; set; } = "Skins/WinampClassic.xaml";
 }

@@ -40,9 +40,12 @@ public sealed class AppSettingsService : IAppSettingsService
 
         generalSettings.NamespaceHistory = NormalizeHistory(generalSettings.NamespaceHistory);
         generalSettings.KubeConfigHistory = NormalizeHistory(generalSettings.KubeConfigHistory);
+        generalSettings.PodFilterHistory = NormalizeHistory(generalSettings.PodFilterHistory);
 
         var selectedNamespace = ResolveSelectedValue(generalSettings.NamespaceHistory, developmentSettings.DefaultNamespace);
         var selectedKubeConfig = ResolveSelectedValue(generalSettings.KubeConfigHistory, developmentSettings.DefaultKubeConfigPath);
+        // Prefer configured default (DevelopmentSettings), then last selected, then current skin.
+        // Note: skin values are stored as relative XAML paths like "Skins/WinampClassic.xaml".
         var selectedSkin = FirstNonEmpty(developmentSettings.DefaultSkin, generalSettings.SelectedSkin, SkinManager.CurrentSkinPath, SkinManager.WinampClassic);
 
         return new AppSettingsState
@@ -53,7 +56,9 @@ public sealed class AppSettingsService : IAppSettingsService
             KubeConfigPath = selectedKubeConfig,
             SelectedSkin = selectedSkin,
             NamespaceHistory = generalSettings.NamespaceHistory.Select(entry => entry.Value).ToList(),
-            KubeConfigHistory = generalSettings.KubeConfigHistory.Select(entry => entry.Value).ToList()
+            KubeConfigHistory = generalSettings.KubeConfigHistory.Select(entry => entry.Value).ToList(),
+            PodFilter = generalSettings.PodFilter,
+            PodFilterHistory = generalSettings.PodFilterHistory.Select(entry => entry.Value).ToList()
         };
     }
 
@@ -68,6 +73,10 @@ public sealed class AppSettingsService : IAppSettingsService
         state.GeneralSettings.SelectedSkin = defaultSkin;
         state.GeneralSettings.NamespaceHistory = MergeHistory(state.GeneralSettings.NamespaceHistory, state.NamespaceHistory, defaultNamespace);
         state.GeneralSettings.KubeConfigHistory = MergeHistory(state.GeneralSettings.KubeConfigHistory, state.KubeConfigHistory, defaultKubeConfig);
+        state.GeneralSettings.PodFilter = NormalizeValue(state.PodFilter) ?? string.Empty;
+        state.GeneralSettings.PodFilterHistory = MergeHistory(state.GeneralSettings.PodFilterHistory, state.PodFilterHistory, developmentDefault: null)
+            .Take(5)
+            .ToList();
 
         state.DevelopmentSettings.DefaultNamespace = defaultNamespace ?? string.Empty;
         state.DevelopmentSettings.DefaultKubeConfigPath = defaultKubeConfig ?? string.Empty;

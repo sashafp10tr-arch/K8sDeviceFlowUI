@@ -28,6 +28,25 @@ public class MainViewModel : ObservableObject
         set => SetProperty(ref _pods, value);
     }
 
+    private ObservableCollection<PodInfo> _filteredPods = new();
+    public ObservableCollection<PodInfo> FilteredPods
+    {
+        get => _filteredPods;
+        set => SetProperty(ref _filteredPods, value);
+    }
+
+    private string _podFilter = string.Empty;
+    public string PodFilter
+    {
+        get => _podFilter;
+        set
+        {
+            if (!SetProperty(ref _podFilter, value))
+                return;
+            ApplyFilter();
+        }
+    }
+
     private bool _isLoading;
     public bool IsLoading
     {
@@ -51,6 +70,7 @@ public class MainViewModel : ObservableObject
     public ObservableCollection<StatusMessagePart> StatusMessageParts { get; } = new();
     public ObservableCollection<string> NamespaceHistory { get; } = new();
     public ObservableCollection<string> KubeConfigHistory { get; } = new();
+    public ObservableCollection<string> PodFilterHistory { get; } = new();
 
     private string _selectedNamespace = string.Empty;
     public string SelectedNamespace
@@ -79,6 +99,8 @@ public class MainViewModel : ObservableObject
     public ICommand ViewMcLikeViewerCommand { get; }
     public ICommand CopyStatusPartCommand { get; }
     public ICommand ApplySkinCommand { get; }
+    public ICommand ClearPodFilterCommand { get; }
+    public ICommand CommitPodFilterCommand { get; }
 
     private string _selectedSkin = SkinManager.CurrentSkinPath;
     public string SelectedSkin
@@ -112,6 +134,7 @@ public class MainViewModel : ObservableObject
         _selectedNamespace = settingsState.SelectedNamespace;
         _kubeConfigPath = settingsState.KubeConfigPath;
         _selectedSkin = settingsState.SelectedSkin;
+        _podFilter = settingsState.PodFilter;
 
         LoginAndLoadCommand = new AsyncRelayCommand(LoginAndLoad);
         RefreshCommand = new AsyncRelayCommand(LoadPods);
@@ -119,9 +142,12 @@ public class MainViewModel : ObservableObject
         ViewMcLikeViewerCommand = new AsyncRelayCommand<PodInfo?>(ViewMcLikeViewer);
         CopyStatusPartCommand = new RelayCommand<StatusMessagePart?>(CopyStatusPart);
         ApplySkinCommand = new RelayCommand(() => SkinManager.ApplySkin(SelectedSkin));
+        ClearPodFilterCommand = new RelayCommand(ClearPodFilter);
+        CommitPodFilterCommand = new RelayCommand(CommitPodFilter);
 
         ReplaceHistory(NamespaceHistory, settingsState.NamespaceHistory);
         ReplaceHistory(KubeConfigHistory, settingsState.KubeConfigHistory);
+        ReplaceHistory(PodFilterHistory, settingsState.PodFilterHistory);
         UpdateStatusMessageParts(StatusMessage);
     }
 
@@ -135,7 +161,9 @@ public class MainViewModel : ObservableObject
             KubeConfigPath = KubeConfigPath,
             SelectedSkin = SelectedSkin,
             NamespaceHistory = NamespaceHistory.ToList(),
-            KubeConfigHistory = KubeConfigHistory.ToList()
+            KubeConfigHistory = KubeConfigHistory.ToList(),
+            PodFilter = PodFilter,
+            PodFilterHistory = PodFilterHistory.ToList()
         });
     }
 
@@ -182,6 +210,7 @@ public class MainViewModel : ObservableObject
             foreach (var pod in pods.OrderBy(p => p.Name))
                 Pods.Add(pod);
 
+            ApplyFilter();
             StatusMessage = $"Loaded {Pods.Count} pods from namespace '{ns}'.";
             SelectedNamespace = ns;
         }
@@ -277,6 +306,43 @@ public class MainViewModel : ObservableObject
 
         foreach (var part in _statusMessageParser.Parse(message))
             StatusMessageParts.Add(part);
+    }
+
+    private void ApplyFilter()
+    {
+        FilteredPods.Clear();
+
+        var query = Pods.AsEnumerable();
+
+        if (!string.IsNullOrWhiteSpace(PodFilter))
+        {
+            query = query.Where(p => p.Name.Contains(PodFilter, StringComparison.OrdinalIgnoreCase));
+        }
+
+        foreach (var pod in query)
+            FilteredPods.Add(pod);
+    }
+
+    private void ClearPodFilter()
+    {
+        PodFilter = string.Empty;
+    }
+
+    private void CommitPodFilter()
+    {
+        var value = (PodFilter ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(value))
+            return;
+
+        // Remove duplicates (case-insensitive), keep most recent at top.
+        var existing = PodFilterHistory.FirstOrDefault(x => string.Equals(x, value, StringComparison.OrdinalIgnoreCase));
+        if (existing != null)
+            PodFilterHistory.Remove(existing);
+
+        PodFilterHistory.Insert(0, value);
+
+        while (PodFilterHistory.Count > 5)
+            PodFilterHistory.RemoveAt(PodFilterHistory.Count - 1);
     }
 
     private static void ReplaceHistory(ObservableCollection<string> target, IEnumerable<string> values)

@@ -11,4 +11,6 @@ public sealed class AppSettingsState
     public string SelectedSkin { get; init; } = string.Empty;
     public IReadOnlyList<string> NamespaceHistory { get; init; } = [];
     public IReadOnlyList<string> KubeConfigHistory { get; init; } = [];
+    public string PodFilter { get; init; } = string.Empty;
+    public IReadOnlyList<string> PodFilterHistory { get; init; } = [];
 }
