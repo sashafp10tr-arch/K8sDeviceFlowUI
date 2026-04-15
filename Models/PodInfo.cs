@@ -1,16 +1,38 @@
+using K8sDeviceFlowUI.Helpers;
+
 namespace K8sDeviceFlowUI.Models;
 
-public class PodInfo
+public class PodInfo : ObservableObject
 {
-    public string Name { get; set; } = string.Empty;
-    public string Namespace { get; set; } = string.Empty;
-    public string Status { get; set; } = string.Empty;
-    public string Node { get; set; } = string.Empty;
-    public DateTime? StartTime { get; set; }
-    public int ReadyContainers { get; set; }
-    public int TotalContainers { get; set; }
-    public int RestartCount { get; set; }
-    public DateTime? LastRestartTime { get; set; }
+    private string _name = string.Empty;
+    public string Name { get => _name; set => SetProperty(ref _name, value); }
+
+    private string _namespace = string.Empty;
+    public string Namespace { get => _namespace; set => SetProperty(ref _namespace, value); }
+
+    private string _status = string.Empty;
+    public string Status { get => _status; set => SetProperty(ref _status, value); }
+
+    private string _node = string.Empty;
+    public string Node { get => _node; set => SetProperty(ref _node, value); }
+
+    private DateTime? _startTime;
+    public DateTime? StartTime { get => _startTime; set => SetProperty(ref _startTime, value); }
+
+    private int _readyContainers;
+    public int ReadyContainers { get => _readyContainers; set => SetProperty(ref _readyContainers, value); }
+
+    private int _totalContainers;
+    public int TotalContainers { get => _totalContainers; set => SetProperty(ref _totalContainers, value); }
+
+    private int _restartCount;
+    public int RestartCount { get => _restartCount; set => SetProperty(ref _restartCount, value); }
+
+    private DateTime? _lastRestartTime;
+    public DateTime? LastRestartTime { get => _lastRestartTime; set => SetProperty(ref _lastRestartTime, value); }
+
+    private bool _isTailFollowEnabled;
+    public bool IsTailFollowEnabled { get => _isTailFollowEnabled; set => SetProperty(ref _isTailFollowEnabled, value); }
 
     public string ReadySummary => TotalContainers > 0 ? $"{ReadyContainers}/{TotalContainers}" : "-";
 

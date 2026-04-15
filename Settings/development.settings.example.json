@@ -1,5 +1,7 @@
 {
   "defaultNamespace": "",
   "defaultKubeConfigPath": "",
-  "defaultSkin": "Skins/WinampClassic.xaml"
+  "defaultSkin": "Skins/WinampClassic.xaml",
+  "logAllCommands": false,
+  "logShortCommandsOnly": true
 }

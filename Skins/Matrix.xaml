@@ -109,8 +109,18 @@
                 </Grid>
               </Border>
             </ToggleButton>
-            <Popup Name="PART_Popup" Placement="Bottom" AllowsTransparency="True" Focusable="False" IsOpen="{TemplateBinding IsDropDownOpen}">
-              <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="4">
+            <Popup Name="PART_Popup"
+                   Placement="Bottom"
+                   PlacementTarget="{Binding RelativeSource={RelativeSource TemplatedParent}}"
+                   AllowsTransparency="True"
+                   Focusable="False"
+                   IsOpen="{TemplateBinding IsDropDownOpen}">
+              <Border Background="{StaticResource PanelBrush}"
+                      BorderBrush="{StaticResource CardBorderBrush}"
+                      BorderThickness="1"
+                      CornerRadius="10"
+                      Padding="4"
+                      MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                   <ItemsPresenter />
                 </ScrollViewer>

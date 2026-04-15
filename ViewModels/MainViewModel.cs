@@ -1,6 +1,9 @@
 using System;
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
@@ -12,12 +15,16 @@ namespace K8sDeviceFlowUI.ViewModels;
 
 public class MainViewModel : ObservableObject
 {
+    private static readonly Regex PodSuffixRegex = new(@"^(?<deployment>.+)-[a-z0-9]{9,10}-[a-z0-9]{5}$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
     private readonly IKubernetesService _k8s;
     private readonly ILogViewerService _logViewer;
     private readonly INotificationService _notificationService;
     private readonly IClipboardService _clipboardService;
     private readonly IStatusMessageParser _statusMessageParser;
     private readonly IAppSettingsService _appSettingsService;
+    private readonly LogFollowManager _logFollowManager;
+    private readonly IRuntimeLogWindowService _runtimeLogWindowService;
     private readonly GeneralSettings _generalSettings;
     private readonly DevelopmentSettings _developmentSettings;
 
@@ -97,6 +104,9 @@ public class MainViewModel : ObservableObject
     public ICommand RefreshCommand { get; }
     public ICommand ViewLogsCommand { get; }
     public ICommand ViewMcLikeViewerCommand { get; }
+    public ICommand RestartPodCommand { get; }
+    public ICommand FollowLogsCommand { get; }
+    public ICommand ShowRuntimeLogCommand { get; }
     public ICommand CopyStatusPartCommand { get; }
     public ICommand ApplySkinCommand { get; }
     public ICommand ClearPodFilterCommand { get; }
@@ -121,6 +131,8 @@ public class MainViewModel : ObservableObject
         IClipboardService clipboardService,
         IStatusMessageParser statusMessageParser,
         IAppSettingsService appSettingsService,
+        LogFollowManager logFollowManager,
+        IRuntimeLogWindowService runtimeLogWindowService,
         AppSettingsState settingsState)
     {
         _k8s = k8s;
@@ -129,6 +141,8 @@ public class MainViewModel : ObservableObject
         _clipboardService = clipboardService;
         _statusMessageParser = statusMessageParser;
         _appSettingsService = appSettingsService;
+        _logFollowManager = logFollowManager;
+        _runtimeLogWindowService = runtimeLogWindowService;
         _generalSettings = settingsState.GeneralSettings;
         _developmentSettings = settingsState.DevelopmentSettings;
         _selectedNamespace = settingsState.SelectedNamespace;
@@ -140,6 +154,9 @@ public class MainViewModel : ObservableObject
         RefreshCommand = new AsyncRelayCommand(LoadPods);
         ViewLogsCommand = new AsyncRelayCommand<PodInfo?>(ViewLogs);
         ViewMcLikeViewerCommand = new AsyncRelayCommand<PodInfo?>(ViewMcLikeViewer);
+        RestartPodCommand = new AsyncRelayCommand<PodInfo?>(RestartPod);
+        FollowLogsCommand = new RelayCommand<PodInfo?>(FollowLogs);
+        ShowRuntimeLogCommand = new RelayCommand(ShowRuntimeLog);
         CopyStatusPartCommand = new RelayCommand<StatusMessagePart?>(CopyStatusPart);
         ApplySkinCommand = new RelayCommand(() => SkinManager.ApplySkin(SelectedSkin));
         ClearPodFilterCommand = new RelayCommand(ClearPodFilter);
@@ -149,6 +166,8 @@ public class MainViewModel : ObservableObject
         ReplaceHistory(KubeConfigHistory, settingsState.KubeConfigHistory);
         ReplaceHistory(PodFilterHistory, settingsState.PodFilterHistory);
         UpdateStatusMessageParts(StatusMessage);
+
+        Pods.CollectionChanged += PodsOnCollectionChanged;
     }
 
     public void SaveSettings()
@@ -177,6 +196,7 @@ public class MainViewModel : ObservableObject
         }
         catch (Exception ex)
         {
+            RuntimeDiagnostics.LogError($"Login/load failed: {ex.Message}");
             StatusMessage = $"Error: {ex.Message}";
             System.Windows.MessageBox.Show(ex.Message, "Error", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
         }
@@ -200,7 +220,6 @@ public class MainViewModel : ObservableObject
         {
             var progress = new Progress<string>(line =>
             {
-                // Keep the last emitted line visible during kubectl auth/log operations.
                 StatusMessage = line;
             });
 
@@ -216,6 +235,7 @@ public class MainViewModel : ObservableObject
         }
         catch (Exception ex)
         {
+            RuntimeDiagnostics.LogError($"Load pods failed for namespace '{ns}': {ex.Message}");
             StatusMessage = $"Failed to load pods: {ex.Message}";
             System.Windows.MessageBox.Show(ex.Message, "Error", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
         }
@@ -237,13 +257,13 @@ public class MainViewModel : ObservableObject
 
         try
         {
-            var progress = new Progress<string>(line => StatusMessage = line);
-            var logs = await _k8s.GetPodLogsAsync(pod.Name, SelectedNamespace, kubeConfigPath, progress);
+            var logs = await _k8s.GetPodLogsAsync(pod.Name, SelectedNamespace, kubeConfigPath, null);
             await _logViewer.ShowLogsAsync(pod.Name, logs);
             StatusMessage = "Logs displayed.";
         }
         catch (Exception ex)
         {
+            RuntimeDiagnostics.LogError($"Get logs failed for pod '{pod.Name}': {ex.Message}");
             StatusMessage = $"Failed to get logs: {ex.Message}";
             System.Windows.MessageBox.Show(ex.Message, "Log Error", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
         }
@@ -275,8 +295,43 @@ public class MainViewModel : ObservableObject
         }
         catch (Exception ex)
         {
+            RuntimeDiagnostics.LogError($"Open file browser failed for pod '{pod.Name}': {ex.Message}");
             StatusMessage = $"Failed to open file browser: {ex.Message}";
             System.Windows.MessageBox.Show(ex.Message, "File Browser Error", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    private async Task RestartPod(PodInfo? pod)
+    {
+        if (pod == null)
+            return;
+
+        var kubeConfigPath = string.IsNullOrWhiteSpace(KubeConfigPath) ? string.Empty : KubeConfigPath;
+        if (string.IsNullOrWhiteSpace(kubeConfigPath))
+            throw new ArgumentException("Please provide a kubeconfig path.");
+
+        var deploymentName = GetDeploymentNameForPod(pod.Name);
+        if (string.IsNullOrWhiteSpace(deploymentName))
+            throw new InvalidOperationException($"Could not infer deployment name from pod '{pod.Name}'.");
+
+        IsLoading = true;
+        StatusMessage = $"Restarting deployment {deploymentName}...";
+
+        try
+        {
+            await _k8s.RolloutRestartDeploymentAsync(deploymentName, SelectedNamespace, kubeConfigPath, null);
+            StatusMessage = $"Restart requested for deployment '{deploymentName}'.";
+            _notificationService.ShowNotification("Restart requested", $"Deployment restarted: {deploymentName}");
+        }
+        catch (Exception ex)
+        {
+            RuntimeDiagnostics.LogError($"Restart deployment failed for pod '{pod.Name}': {ex.Message}");
+            StatusMessage = $"Failed to restart deployment: {ex.Message}";
+            System.Windows.MessageBox.Show(ex.Message, "Restart Error", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
         }
         finally
         {
@@ -296,6 +351,7 @@ public class MainViewModel : ObservableObject
         }
         catch (Exception ex)
         {
+            RuntimeDiagnostics.LogError($"Clipboard copy failed: {ex.Message}");
             _notificationService.ShowNotification("Copy failed", ex.Message, isError: true);
         }
     }
@@ -323,6 +379,56 @@ public class MainViewModel : ObservableObject
             FilteredPods.Add(pod);
     }
 
+    private void PodsOnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (e.NewItems != null)
+        {
+            foreach (var item in e.NewItems)
+            {
+                if (item is PodInfo pod)
+                    pod.PropertyChanged += PodOnPropertyChanged;
+            }
+        }
+
+        if (e.OldItems != null)
+        {
+            foreach (var item in e.OldItems)
+            {
+                if (item is PodInfo pod)
+                    pod.PropertyChanged -= PodOnPropertyChanged;
+            }
+        }
+    }
+
+    private void PodOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (sender is not PodInfo pod)
+            return;
+
+        if (e.PropertyName == nameof(PodInfo.IsTailFollowEnabled))
+        {
+            var key = new LogFollowManager.FollowKey(SelectedNamespace, pod.Name, KubeConfigPath);
+            if (pod.IsTailFollowEnabled)
+                _logFollowManager.Start(key);
+            else
+                _logFollowManager.Stop(key);
+        }
+    }
+
+    private void FollowLogs(PodInfo? pod)
+    {
+        if (pod == null)
+            return;
+
+        var key = new LogFollowManager.FollowKey(SelectedNamespace, pod.Name, KubeConfigPath);
+        _logFollowManager.ShowWindow(key);
+    }
+
+    private void ShowRuntimeLog()
+    {
+        _runtimeLogWindowService.ShowWindow();
+    }
+
     private void ClearPodFilter()
     {
         PodFilter = string.Empty;
@@ -334,7 +440,13 @@ public class MainViewModel : ObservableObject
         if (string.IsNullOrWhiteSpace(value))
             return;
 
+        // Keep the filter text stable even if ItemsSource is reordered.
+        PodFilter = value;
+
         // Remove duplicates (case-insensitive), keep most recent at top.
+        if (PodFilterHistory.Count > 0 && string.Equals(PodFilterHistory[0], value, StringComparison.OrdinalIgnoreCase))
+            return;
+
         var existing = PodFilterHistory.FirstOrDefault(x => string.Equals(x, value, StringComparison.OrdinalIgnoreCase));
         if (existing != null)
             PodFilterHistory.Remove(existing);
@@ -350,6 +462,23 @@ public class MainViewModel : ObservableObject
         target.Clear();
         foreach (var value in values.Where(value => !string.IsNullOrWhiteSpace(value)).Distinct(StringComparer.OrdinalIgnoreCase))
             target.Add(value);
+    }
+
+    internal static string GetDeploymentNameForPod(string podName)
+    {
+        if (string.IsNullOrWhiteSpace(podName))
+            return string.Empty;
+
+        var match = PodSuffixRegex.Match(podName.Trim());
+        if (match.Success)
+            return match.Groups["deployment"].Value;
+
+        return string.Empty;
+    }
+
+    internal static bool TryGetUserFacingProgressMessage(string? line, out string message)
+    {
+        return KubectlUserFacingMessageFilter.TryGetUserFacingMessage(line, out message);
     }
 }
 

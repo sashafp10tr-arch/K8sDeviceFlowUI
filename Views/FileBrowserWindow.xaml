@@ -9,10 +9,16 @@
             <Button Content="Up" Command="{Binding NavigateUpCommand}" Width="60" Margin="5,0"/>
             <Button Content="Enter" Command="{Binding NavigateToCommand}" Width="60" Margin="5,0"/>
             <Button Content="View (F3)" Command="{Binding ViewFileCommand}" Width="80" Margin="5,0"/>
+            <Button Content="Env (F2)" Command="{Binding ViewEnvironmentCommand}" Width="80" Margin="5,0"/>
             <Button Content="Close" Command="{Binding CloseViewerCommand}" Width="60" Margin="5,0"/>
             <TextBlock Text="{Binding CurrentPath}" VerticalAlignment="Center" Margin="20,0,0,0" 
                        Foreground="{DynamicResource PrimaryTextBrush}"/>
         </StackPanel>
+
+        <TextBlock DockPanel.Dock="Top"
+                   Margin="5,0,5,10"
+                   Text="{Binding StatusText}"
+                   Foreground="{DynamicResource PrimaryTextBrush}"/>
 
         <!-- File browser when not viewing file -->
         <ListBox x:Name="FileBrowser"
@@ -50,11 +56,21 @@
                       Foreground="{DynamicResource PrimaryTextBrush}"
                       BorderBrush="{DynamicResource CardBorderBrush}"
                       BorderThickness="1">
-            <TextBlock Text="{Binding FileContent}"
-                       FontFamily="Consolas"
-                       FontSize="12"
-                       TextWrapping="Wrap"
-                       Padding="10"/>
+            <TextBox x:Name="FileContentViewer"
+                     Text="{Binding FileContent}"
+                     IsReadOnly="True"
+                     BorderThickness="0"
+                     Background="{DynamicResource PanelBrush}"
+                     Foreground="{DynamicResource PrimaryTextBrush}"
+                     CaretBrush="{DynamicResource PrimaryTextBrush}"
+                     FontFamily="Consolas"
+                     FontSize="12"
+                     Padding="10"
+                     TextWrapping="Wrap"
+                     AcceptsReturn="True"
+                     AcceptsTab="True"
+                     VerticalScrollBarVisibility="Disabled"
+                     HorizontalScrollBarVisibility="Disabled"/>
         </ScrollViewer>
     </DockPanel>
 </Window>

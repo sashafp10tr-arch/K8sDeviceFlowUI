@@ -23,16 +23,19 @@ public partial class MainWindow : Window
         InitializeComponent();
     }
 
-    private void PodFilterComboBox_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+    private void PodFilterComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (DataContext is MainViewModel vm)
-            vm.CommitPodFilterCommand.Execute(null);
-    }
+        if (sender is not System.Windows.Controls.ComboBox cb)
+            return;
 
-    private void PodFilterComboBox_DropDownClosed(object sender, System.EventArgs e)
-    {
-        if (DataContext is MainViewModel vm)
-            vm.CommitPodFilterCommand.Execute(null);
+        if (cb.SelectedItem is not string selected || string.IsNullOrWhiteSpace(selected))
+            return;
+
+        if (DataContext is not MainViewModel vm)
+            return;
+
+        // Let WPF update Text binding first, then commit history without clobbering Text.
+        Dispatcher.InvokeAsync(() => vm.CommitPodFilterCommand.Execute(null), System.Windows.Threading.DispatcherPriority.Background);
     }
 
     private void PodCard_MouseDown(object sender, MouseButtonEventArgs e)

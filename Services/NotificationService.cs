@@ -21,6 +21,9 @@ public sealed class NotificationService : INotificationService, IDisposable
 
     public void ShowNotification(string title, string message, bool isError = false)
     {
+        if (isError)
+            RuntimeDiagnostics.LogError($"Notification: {title}: {message}");
+
         try
         {
             _notifyIcon.BalloonTipIcon = isError ? Forms.ToolTipIcon.Error : Forms.ToolTipIcon.Info;

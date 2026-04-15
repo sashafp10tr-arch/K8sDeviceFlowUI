@@ -27,5 +27,12 @@ public interface IKubernetesService
         string command,
         IProgress<string>? kubectlOutputProgress,
         CancellationToken ct = default);
+
+    Task RolloutRestartDeploymentAsync(
+        string deploymentName,
+        string namespaceName,
+        string kubeConfigPath,
+        IProgress<string>? kubectlOutputProgress,
+        CancellationToken ct = default);
 }
 

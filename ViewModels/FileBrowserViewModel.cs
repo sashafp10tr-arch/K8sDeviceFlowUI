@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using K8sDeviceFlowUI.Helpers;
@@ -13,6 +14,7 @@ namespace K8sDeviceFlowUI.ViewModels;
 
 public class FileBrowserViewModel : ObservableObject
 {
+    private const int CommandTimeoutSeconds = 20;
     private readonly IKubernetesService _k8sService;
     private readonly string _podName;
     private readonly string _namespace;
@@ -60,9 +62,24 @@ public class FileBrowserViewModel : ObservableObject
         set => SetProperty(ref _viewingFilePath, value);
     }
 
+    private string _statusText = "Ready.";
+    public string StatusText
+    {
+        get => _statusText;
+        set => SetProperty(ref _statusText, value);
+    }
+
+    private bool _isBusy;
+    public bool IsBusy
+    {
+        get => _isBusy;
+        set => SetProperty(ref _isBusy, value);
+    }
+
     public ICommand NavigateUpCommand { get; }
     public ICommand NavigateToCommand { get; }
     public ICommand ViewFileCommand { get; }
+    public ICommand ViewEnvironmentCommand { get; }
     public ICommand CloseViewerCommand { get; }
 
     public FileBrowserViewModel(string podName, string namespaceName, string kubeConfigPath, string? initialPath = null)
@@ -73,10 +90,12 @@ public class FileBrowserViewModel : ObservableObject
         _k8sService = new KubernetesService();
         
         CurrentPath = initialPath ?? "/";
+        AppendLog($"Runtime log file: {RuntimeDiagnostics.LogFilePath}");
         
         NavigateUpCommand = new AsyncRelayCommand(NavigateUpAsync);
         NavigateToCommand = new AsyncRelayCommand(NavigateToSelectedAsync);
         ViewFileCommand = new AsyncRelayCommand(ViewFileAsync);
+        ViewEnvironmentCommand = new AsyncRelayCommand(ViewEnvironmentAsync);
         CloseViewerCommand = new RelayCommand(CloseViewer);
 
         _ = LoadDirectoryAsync(CurrentPath);
@@ -84,17 +103,24 @@ public class FileBrowserViewModel : ObservableObject
 
     private async Task LoadDirectoryAsync(string path)
     {
+        var normalizedPath = NormalizeRemotePath(path);
+        var command = BuildListDirectoryCommand(normalizedPath);
+        var authPromptShown = false;
+
         try
         {
-            CurrentPath = path;
+            IsBusy = true;
+            CurrentPath = normalizedPath;
+            StatusText = $"Loading {normalizedPath}...";
             FileEntries.Clear();
+            AppendLog($"> {command}");
 
             // Add parent directory entry
-            if (path != "/")
+            if (normalizedPath != "/")
             {
-                var parentPath = path.TrimEnd('/');
+                var parentPath = normalizedPath.TrimEnd('/');
                 var lastSlash = parentPath.LastIndexOf('/');
-                var parentDir = lastSlash > 0 ? path.Substring(0, lastSlash) : "/";
+                var parentDir = lastSlash > 0 ? normalizedPath.Substring(0, lastSlash) : "/";
 
                 FileEntries.Add(new FileSystemEntry
                 {
@@ -105,38 +131,82 @@ public class FileBrowserViewModel : ObservableObject
             }
 
             // Execute ls command in pod
+            using var timeoutCts = new CancellationTokenSource(TimeSpan.FromSeconds(CommandTimeoutSeconds));
+            var progress = new Progress<string>(message =>
+            {
+                authPromptShown = true;
+                ShowUserFacingPrompt(message);
+            });
             var lsOutput = await _k8sService.ExecutePodCommandAsync(
                 _podName,
                 _namespace,
                 _kubeConfigPath,
-                $"ls -la {path}",
-                null
+                command,
+                progress,
+                timeoutCts.Token
             );
 
-            ParseLsOutput(lsOutput, path);
+            foreach (var entry in ParseDirectoryEntries(lsOutput, normalizedPath))
+            {
+                FileEntries.Add(entry);
+            }
+
+            if (authPromptShown)
+                CloseViewer();
+
+            StatusText = $"Loaded {normalizedPath} ({FileEntries.Count} entries).";
+        }
+        catch (OperationCanceledException)
+        {
+            var message = $"Timed out after {CommandTimeoutSeconds}s while loading {normalizedPath}.";
+            AppendLog(message);
+            RuntimeDiagnostics.LogError($"MC load directory timed out for pod '{_podName}' path '{normalizedPath}'.");
+            FileContent = $"Error loading directory: {message}";
+            StatusText = message;
         }
         catch (Exception ex)
         {
+            AppendLog($"Error: {ex.Message}");
+            RuntimeDiagnostics.LogError($"MC load directory failed for pod '{_podName}' path '{normalizedPath}': {ex.Message}");
             FileContent = $"Error loading directory: {ex.Message}";
+            StatusText = $"Failed to load {normalizedPath}.";
+        }
+        finally
+        {
+            IsBusy = false;
         }
     }
 
-    private void ParseLsOutput(string lsOutput, string basePath)
+    internal static string BuildListDirectoryCommand(string path)
     {
-        // Parse ls -la output format:
-        // drwxr-xr-x 2 root root 4096 Jan 1 12:00 dirname
-        // -rw-r--r-- 1 root root 1234 Jan 1 12:00 filename
+        return $"ls -la -- {QuoteExecArgument(path)}";
+    }
+
+    internal static string BuildReadFileCommand(string path)
+    {
+        return $"cat -- {QuoteExecArgument(path)}";
+    }
+
+    internal static string BuildReadEnvironmentCommand()
+    {
+        return "env";
+    }
+
+    internal static IReadOnlyList<FileSystemEntry> ParseDirectoryEntries(string lsOutput, string basePath)
+    {
+        var entries = new List<FileSystemEntry>();
+        var normalizedBasePath = NormalizeRemotePath(basePath);
 
         var lines = lsOutput.Split('\n', StringSplitOptions.RemoveEmptyEntries);
-        
-        foreach (var line in lines.Skip(1)) // Skip "total" line
+
+        foreach (var line in lines)
         {
-            if (string.IsNullOrWhiteSpace(line))
+            if (string.IsNullOrWhiteSpace(line) || line.StartsWith("total ", StringComparison.Ordinal))
                 continue;
 
             try
             {
-                var parts = Regex.Split(line, @"\s+");
+                var parts = line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
                 if (parts.Length < 9)
                     continue;
 
@@ -144,12 +214,15 @@ public class FileBrowserViewModel : ObservableObject
                 var sizeStr = parts[4];
                 var name = string.Join(" ", parts.Skip(8)); // Name might have spaces
 
+                if (name is "." or "..")
+                    continue;
+
                 if (!long.TryParse(sizeStr, out var size))
                     size = 0;
 
-                var fullPath = basePath.TrimEnd('/') + "/" + name;
+                var fullPath = CombineRemotePath(normalizedBasePath, name);
 
-                FileEntries.Add(new FileSystemEntry
+                entries.Add(new FileSystemEntry
                 {
                     Name = name,
                     FullPath = fullPath,
@@ -162,6 +235,8 @@ public class FileBrowserViewModel : ObservableObject
                 // Skip lines that don't parse correctly
             }
         }
+
+        return entries;
     }
 
     private async Task NavigateUpAsync()
@@ -179,6 +254,7 @@ public class FileBrowserViewModel : ObservableObject
     {
         if (SelectedEntry != null && SelectedEntry.IsDirectory)
         {
+            AppendLog($"Navigate to {SelectedEntry.FullPath}");
             await LoadDirectoryAsync(SelectedEntry.FullPath);
         }
     }
@@ -187,25 +263,100 @@ public class FileBrowserViewModel : ObservableObject
     {
         if (SelectedEntry != null && !SelectedEntry.IsDirectory)
         {
+            var command = BuildReadFileCommand(SelectedEntry.FullPath);
+
             try
             {
+                IsBusy = true;
+                StatusText = $"Reading {SelectedEntry.FullPath}...";
+                AppendLog($"> {command}");
+                using var timeoutCts = new CancellationTokenSource(TimeSpan.FromSeconds(CommandTimeoutSeconds));
+                var progress = new Progress<string>(ShowUserFacingPrompt);
+
                 var content = await _k8sService.ExecutePodCommandAsync(
                     _podName,
                     _namespace,
                     _kubeConfigPath,
-                    $"cat {SelectedEntry.FullPath}",
-                    null
+                    command,
+                    progress,
+                    timeoutCts.Token
                 );
                 
                 FileContent = content;
                 ViewingFilePath = SelectedEntry.FullPath;
                 IsViewingFile = true;
+                StatusText = $"Viewing {SelectedEntry.FullPath}.";
+            }
+            catch (OperationCanceledException)
+            {
+                var message = $"Timed out after {CommandTimeoutSeconds}s while reading {SelectedEntry.FullPath}.";
+                AppendLog(message);
+                RuntimeDiagnostics.LogError($"MC read file timed out for pod '{_podName}' path '{SelectedEntry.FullPath}'.");
+                FileContent = $"Error reading file: {message}";
+                StatusText = message;
+                IsViewingFile = true;
             }
             catch (Exception ex)
             {
+                AppendLog($"Error: {ex.Message}");
+                RuntimeDiagnostics.LogError($"MC read file failed for pod '{_podName}' path '{SelectedEntry.FullPath}': {ex.Message}");
                 FileContent = $"Error reading file: {ex.Message}";
+                StatusText = $"Failed to read {SelectedEntry.FullPath}.";
                 IsViewingFile = true;
             }
+            finally
+            {
+                IsBusy = false;
+            }
+        }
+    }
+
+    private async Task ViewEnvironmentAsync()
+    {
+        var command = BuildReadEnvironmentCommand();
+
+        try
+        {
+            IsBusy = true;
+            StatusText = $"Reading environment for {_podName}...";
+            AppendLog($"> {command}");
+            using var timeoutCts = new CancellationTokenSource(TimeSpan.FromSeconds(CommandTimeoutSeconds));
+            var progress = new Progress<string>(ShowUserFacingPrompt);
+
+            var content = await _k8sService.ExecutePodCommandAsync(
+                _podName,
+                _namespace,
+                _kubeConfigPath,
+                command,
+                progress,
+                timeoutCts.Token
+            );
+
+            FileContent = content;
+            ViewingFilePath = "[Environment Variables]";
+            IsViewingFile = true;
+            StatusText = $"Viewing environment for {_podName}.";
+        }
+        catch (OperationCanceledException)
+        {
+            var message = $"Timed out after {CommandTimeoutSeconds}s while reading environment variables.";
+            AppendLog(message);
+            RuntimeDiagnostics.LogError($"MC read environment timed out for pod '{_podName}'.");
+            FileContent = $"Error reading environment variables: {message}";
+            StatusText = message;
+            IsViewingFile = true;
+        }
+        catch (Exception ex)
+        {
+            AppendLog($"Error: {ex.Message}");
+            RuntimeDiagnostics.LogError($"MC read environment failed for pod '{_podName}': {ex.Message}");
+            FileContent = $"Error reading environment variables: {ex.Message}";
+            StatusText = $"Failed to read environment for {_podName}.";
+            IsViewingFile = true;
+        }
+        finally
+        {
+            IsBusy = false;
         }
     }
 
@@ -214,5 +365,40 @@ public class FileBrowserViewModel : ObservableObject
         IsViewingFile = false;
         FileContent = string.Empty;
         ViewingFilePath = string.Empty;
+    }
+
+    private static string CombineRemotePath(string basePath, string name)
+    {
+        return basePath == "/"
+            ? "/" + name
+            : basePath.TrimEnd('/') + "/" + name;
+    }
+
+    private static string NormalizeRemotePath(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+            return "/";
+
+        return path == "/" ? path : path.TrimEnd('/');
+    }
+
+    private static string QuoteExecArgument(string value)
+    {
+        return string.Create(CultureInfo.InvariantCulture, $"\"{value.Replace("\\", "\\\\").Replace("\"", "\\\"")}\"");
+    }
+
+    private void AppendLog(string message)
+    {
+        if (string.IsNullOrWhiteSpace(message))
+            return;
+        RuntimeDiagnostics.Log($"MC {_podName}: {message}");
+    }
+
+    private void ShowUserFacingPrompt(string message)
+    {
+        FileContent = message;
+        ViewingFilePath = "[Authentication Required]";
+        IsViewingFile = true;
+        StatusText = message;
     }
 }

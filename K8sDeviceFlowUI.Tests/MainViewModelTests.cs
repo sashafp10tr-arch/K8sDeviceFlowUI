@@ -130,6 +130,26 @@ public class MainViewModelTests
         Assert.Equal(@"d:\configs\team-prod.kcfg", settingsService.SavedState.KubeConfigPath);
     }
 
+    [Theory]
+    [InlineData("isales-services-xxx-5d988b76bd-pjfqc", "isales-services-xxx")]
+    [InlineData("echoapp-azure-864c5ffcb8-xqsvs", "echoapp-azure")]
+    public void GetDeploymentNameForPod_ReturnsDeploymentPrefix(string podName, string expected)
+    {
+        var deploymentName = MainViewModel.GetDeploymentNameForPod(podName);
+
+        Assert.Equal(expected, deploymentName);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("plain-pod-name")]
+    public void GetDeploymentNameForPod_ReturnsEmpty_WhenPatternDoesNotMatch(string podName)
+    {
+        var deploymentName = MainViewModel.GetDeploymentNameForPod(podName);
+
+        Assert.Equal(string.Empty, deploymentName);
+    }
+
     private static MainViewModel CreateViewModel(
         IStatusMessageParser? parser = null,
         IClipboardService? clipboard = null,
@@ -144,6 +164,8 @@ public class MainViewModelTests
             clipboard ?? new FakeClipboardService(),
             parser ?? new RecordingStatusMessageParser(),
             settingsService ?? new FakeAppSettingsService(),
+            new LogFollowManager(),
+            new FakeRuntimeLogWindowService(),
             settingsState ?? new AppSettingsState());
     }
 
@@ -157,6 +179,9 @@ public class MainViewModelTests
 
         public Task<string> ExecutePodCommandAsync(string podName, string namespaceName, string kubeConfigPath, string command, IProgress<string>? kubectlOutputProgress, CancellationToken ct = default)
             => Task.FromResult(string.Empty);
+
+        public Task RolloutRestartDeploymentAsync(string deploymentName, string namespaceName, string kubeConfigPath, IProgress<string>? kubectlOutputProgress, CancellationToken ct = default)
+            => Task.CompletedTask;
     }
 
     private sealed class FakeLogViewerService : ILogViewerService
@@ -194,6 +219,13 @@ public class MainViewModelTests
         public void ShowNotification(string title, string message, bool isError = false)
         {
             Notifications.Add((title, message, isError));
+        }
+    }
+
+    private sealed class FakeRuntimeLogWindowService : IRuntimeLogWindowService
+    {
+        public void ShowWindow()
+        {
         }
     }
 

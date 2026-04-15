@@ -36,9 +36,12 @@ public class KubernetesService : IKubernetesService
 
     private static async Task<(int ExitCode, string StdOut, string StdErr)> RunKubectlAsync(
         string arguments,
+        string shortDescription,
         IProgress<string>? kubectlOutputProgress,
         CancellationToken ct)
     {
+        RuntimeDiagnostics.LogCommand(shortDescription, $"kubectl {arguments}");
+
         using var process = new Process { StartInfo = CreateStartInfo(arguments) };
 
         if (!process.Start())
@@ -58,13 +61,15 @@ public class KubernetesService : IKubernetesService
         process.OutputDataReceived += (_, e) =>
         {
             if (e.Data == null) return;
-            kubectlOutputProgress?.Report(e.Data);
+            if (KubectlUserFacingMessageFilter.TryGetUserFacingMessage(e.Data, out var message))
+                kubectlOutputProgress?.Report(message);
             lock (stdOutLock) stdOutBuilder.AppendLine(e.Data);
         };
         process.ErrorDataReceived += (_, e) =>
         {
             if (e.Data == null) return;
-            kubectlOutputProgress?.Report(e.Data);
+            if (KubectlUserFacingMessageFilter.TryGetUserFacingMessage(e.Data, out var message))
+                kubectlOutputProgress?.Report(message);
             lock (stdErrLock) stdErrBuilder.AppendLine(e.Data);
         };
 
@@ -77,6 +82,8 @@ public class KubernetesService : IKubernetesService
         string stdErr;
         lock (stdOutLock) stdOut = stdOutBuilder.ToString();
         lock (stdErrLock) stdErr = stdErrBuilder.ToString();
+
+        RuntimeDiagnostics.LogCommand($"{shortDescription} finished with exit code {process.ExitCode}", $"kubectl exit code: {process.ExitCode}");
 
         return (process.ExitCode, stdOut, stdErr);
     }
@@ -109,7 +116,7 @@ public class KubernetesService : IKubernetesService
         var args =
             $"-n \"{namespaceName}\" --kubeconfig \"{kubeConfigPath}\" get pods -o json";
 
-        var (exitCode, stdOut, stdErr) = await RunKubectlAsync(args, kubectlOutputProgress, ct).ConfigureAwait(false);
+        var (exitCode, stdOut, stdErr) = await RunKubectlAsync(args, $"kubectl get pods namespace='{namespaceName}'", kubectlOutputProgress, ct).ConfigureAwait(false);
         if (exitCode != 0)
             throw new InvalidOperationException($"kubectl get pods failed: {stdErr}".Trim());
 
@@ -138,7 +145,7 @@ public class KubernetesService : IKubernetesService
         var args =
             $"-n \"{namespaceName}\" --kubeconfig \"{kubeConfigPath}\" logs \"{podName}\" --tail={DefaultLogTailLines}";
 
-        var (exitCode, stdOut, stdErr) = await RunKubectlAsync(args, kubectlOutputProgress, ct).ConfigureAwait(false);
+        var (exitCode, stdOut, stdErr) = await RunKubectlAsync(args, $"kubectl logs pod='{podName}' namespace='{namespaceName}'", kubectlOutputProgress, ct).ConfigureAwait(false);
         if (exitCode != 0)
             throw new InvalidOperationException($"kubectl logs failed: {stdErr}".Trim());
 
@@ -165,11 +172,38 @@ public class KubernetesService : IKubernetesService
         var args =
             $"-n \"{namespaceName}\" --kubeconfig \"{kubeConfigPath}\" exec \"{podName}\" -- {command}";
 
-        var (exitCode, stdOut, stdErr) = await RunKubectlAsync(args, kubectlOutputProgress, ct).ConfigureAwait(false);
+        var (exitCode, stdOut, stdErr) = await RunKubectlAsync(args, $"kubectl exec pod='{podName}' namespace='{namespaceName}'", kubectlOutputProgress, ct).ConfigureAwait(false);
         if (exitCode != 0)
             throw new InvalidOperationException($"kubectl exec failed: {stdErr}".Trim());
 
         return stdOut;
+    }
+
+    public async Task RolloutRestartDeploymentAsync(
+        string deploymentName,
+        string namespaceName,
+        string kubeConfigPath,
+        IProgress<string>? kubectlOutputProgress,
+        CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(deploymentName))
+            throw new ArgumentException("deploymentName is required.", nameof(deploymentName));
+        if (string.IsNullOrWhiteSpace(namespaceName))
+            namespaceName = "default";
+        if (string.IsNullOrWhiteSpace(kubeConfigPath))
+            throw new ArgumentException("kubeConfigPath is required.", nameof(kubeConfigPath));
+
+        var args =
+            $"-n \"{namespaceName}\" --kubeconfig \"{kubeConfigPath}\" rollout restart deploy \"{deploymentName}\"";
+
+        var (exitCode, _, stdErr) = await RunKubectlAsync(
+            args,
+            $"kubectl rollout restart deployment='{deploymentName}' namespace='{namespaceName}'",
+            kubectlOutputProgress,
+            ct).ConfigureAwait(false);
+
+        if (exitCode != 0)
+            throw new InvalidOperationException($"kubectl rollout restart failed: {stdErr}".Trim());
     }
 
     internal static PodInfo MapPodInfo(PodDto pod)

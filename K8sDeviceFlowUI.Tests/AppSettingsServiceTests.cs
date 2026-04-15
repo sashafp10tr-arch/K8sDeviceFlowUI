@@ -25,9 +25,11 @@ public sealed class AppSettingsServiceTests : IDisposable
 
         Assert.True(File.Exists(Path.Combine(_settingsDirectory, "general.settings.json")));
         Assert.True(File.Exists(Path.Combine(_settingsDirectory, "development.settings.json")));
-        Assert.Equal(string.Empty, state.SelectedNamespace);
-        Assert.Equal(string.Empty, state.KubeConfigPath);
+        Assert.Equal("pep-eiap-europe-isalespt-dev", state.SelectedNamespace);
+        Assert.Equal(@"c:\k8s\isalespl-dev1.kcfg", state.KubeConfigPath);
         Assert.Equal("Skins/WinampClassic.xaml", state.SelectedSkin);
+        Assert.False(state.DevelopmentSettings.LogAllCommands);
+        Assert.True(state.DevelopmentSettings.LogShortCommandsOnly);
     }
 
     [Fact]
@@ -47,7 +49,9 @@ public sealed class AppSettingsServiceTests : IDisposable
             {
               "defaultNamespace": "repo-template-ns",
               "defaultKubeConfigPath": "",
-              "defaultSkin": "Skins/WinampModern.xaml"
+              "defaultSkin": "Skins/WinampModern.xaml",
+              "logAllCommands": true,
+              "logShortCommandsOnly": false
             }
             """);
 
@@ -59,6 +63,8 @@ public sealed class AppSettingsServiceTests : IDisposable
         Assert.True(File.Exists(Path.Combine(_settingsDirectory, "development.settings.json")));
         Assert.Equal("repo-template-ns", state.SelectedNamespace);
         Assert.Equal("Skins/WinampModern.xaml", state.SelectedSkin);
+        Assert.True(state.DevelopmentSettings.LogAllCommands);
+        Assert.False(state.DevelopmentSettings.LogShortCommandsOnly);
     }
 
     [Fact]
@@ -85,7 +91,38 @@ public sealed class AppSettingsServiceTests : IDisposable
         Assert.Equal("Skins/WinampModern.xaml", reloaded.SelectedSkin);
         Assert.Equal("team-dev", Assert.Single(reloaded.GeneralSettings.NamespaceHistory, entry => entry.IsDevelopmentDefault).Value);
         Assert.Equal(@"c:\k8s\team-dev.kcfg", Assert.Single(reloaded.GeneralSettings.KubeConfigHistory, entry => entry.IsDevelopmentDefault).Value);
+
+        Assert.False(reloaded.DevelopmentSettings.LogAllCommands);
+        Assert.True(reloaded.DevelopmentSettings.LogShortCommandsOnly);
     }
+
+      [Fact]
+      public void Save_PersistsCommandLoggingOptions()
+      {
+        var service = new AppSettingsService(_settingsDirectory);
+        var initial = service.Load();
+
+        initial.DevelopmentSettings.LogAllCommands = true;
+        initial.DevelopmentSettings.LogShortCommandsOnly = false;
+
+        service.Save(new AppSettingsState
+        {
+          GeneralSettings = initial.GeneralSettings,
+          DevelopmentSettings = initial.DevelopmentSettings,
+          SelectedNamespace = initial.SelectedNamespace,
+          KubeConfigPath = initial.KubeConfigPath,
+          SelectedSkin = initial.SelectedSkin,
+          NamespaceHistory = initial.NamespaceHistory,
+          KubeConfigHistory = initial.KubeConfigHistory,
+          PodFilter = initial.PodFilter,
+          PodFilterHistory = initial.PodFilterHistory
+        });
+
+        var reloaded = service.Load();
+
+        Assert.True(reloaded.DevelopmentSettings.LogAllCommands);
+        Assert.False(reloaded.DevelopmentSettings.LogShortCommandsOnly);
+      }
 
     [Fact]
     public void Load_UsesDevelopmentDefaults_BeforeHistoryFallback()
@@ -108,7 +145,9 @@ public sealed class AppSettingsServiceTests : IDisposable
             {
               "defaultNamespace": "develop-ns",
               "defaultKubeConfigPath": "d:/configs/develop.kcfg",
-              "defaultSkin": "Skins/WinampModern.xaml"
+              "defaultSkin": "Skins/WinampModern.xaml",
+              "logAllCommands": false,
+              "logShortCommandsOnly": true
             }
             """);
 
@@ -119,6 +158,8 @@ public sealed class AppSettingsServiceTests : IDisposable
         Assert.Equal("develop-ns", state.SelectedNamespace);
         Assert.Equal("d:/configs/develop.kcfg", state.KubeConfigPath);
         Assert.Equal("Skins/WinampModern.xaml", state.SelectedSkin);
+        Assert.False(state.DevelopmentSettings.LogAllCommands);
+        Assert.True(state.DevelopmentSettings.LogShortCommandsOnly);
     }
 
     public void Dispose()

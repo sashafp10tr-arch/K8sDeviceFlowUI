@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Threading;
 using K8sDeviceFlowUI.ViewModels;
 
 namespace K8sDeviceFlowUI.Views;
@@ -23,6 +24,18 @@ public partial class FileBrowserWindow : Window
                 {
                     FileBrowser.Visibility = vm.IsViewingFile ? Visibility.Collapsed : Visibility.Visible;
                     FileViewer.Visibility = vm.IsViewingFile ? Visibility.Visible : Visibility.Collapsed;
+                    Dispatcher.InvokeAsync(() =>
+                    {
+                        if (vm.IsViewingFile)
+                        {
+                            FileContentViewer.Focus();
+                            FileContentViewer.Select(0, 0);
+                        }
+                        else
+                        {
+                            FileBrowser.Focus();
+                        }
+                    }, DispatcherPriority.Background);
                 }
             };
             // Set initial visibility
@@ -43,6 +56,11 @@ public partial class FileBrowserWindow : Window
 
         switch (e.Key)
         {
+            case Key.F2:
+                vm.ViewEnvironmentCommand.Execute(null);
+                e.Handled = true;
+                break;
+
             case Key.F3:
                 vm.ViewFileCommand.Execute(null);
                 e.Handled = true;

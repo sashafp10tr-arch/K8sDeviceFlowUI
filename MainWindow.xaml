@@ -131,12 +131,12 @@
                           Text="{Binding PodFilter, UpdateSourceTrigger=PropertyChanged}"
                           IsEditable="True"
                           IsTextSearchEnabled="False"
+                          StaysOpenOnEdit="True"
                           Width="280"
                           Margin="5,0"
                           VerticalAlignment="Center"
                           ToolTip="Filter pods by name (contains)"
-                          LostKeyboardFocus="PodFilterComboBox_LostKeyboardFocus"
-                          DropDownClosed="PodFilterComboBox_DropDownClosed">
+                          SelectionChanged="PodFilterComboBox_SelectionChanged">
                     <ComboBox.InputBindings>
                         <KeyBinding Key="Enter" Command="{Binding CommitPodFilterCommand}" />
                         <KeyBinding Key="Escape" Command="{Binding ClearPodFilterCommand}" />
@@ -268,11 +268,34 @@
                                                 Style="{DynamicResource CardButtonStyle}"
                                                 Command="{Binding DataContext.ViewLogsCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                 CommandParameter="{Binding}"/>
+                                        <Button Content="Restart"
+                                            Style="{DynamicResource CardButtonStyle}"
+                                            Command="{Binding DataContext.RestartPodCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding}"
+                                            Margin="10,0,0,0"/>
+                                        <StackPanel Orientation="Vertical" Margin="10,0,0,0" VerticalAlignment="Center">
+                                            <CheckBox Content="tail -f"
+                                                      Foreground="{DynamicResource MutedTextBrush}"
+                                                      IsChecked="{Binding IsTailFollowEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                      Margin="0,0,0,6"/>
+                                            <Button Content="Follow"
+                                                    Style="{DynamicResource CardButtonStyle}"
+                                                    Command="{Binding DataContext.FollowLogsCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                    CommandParameter="{Binding}">
+                                                <Button.Visibility>
+                                                    <Binding Path="IsTailFollowEnabled">
+                                                        <Binding.Converter>
+                                                            <StaticResource ResourceKey="BooleanToVisibilityConverter"/>
+                                                        </Binding.Converter>
+                                                    </Binding>
+                                                </Button.Visibility>
+                                            </Button>
+                                        </StackPanel>
                                         <Button Content="MC Viewer"
                                                 Style="{DynamicResource CardButtonStyle}"
                                                 Command="{Binding DataContext.ViewMcLikeViewerCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                 CommandParameter="{Binding}"
-                                                Margin="8,0,0,0"/>
+                                                Margin="10,0,0,0"/>
                                     </StackPanel>
                                 </Grid>
                                 <Border.Style>
@@ -320,6 +343,15 @@
         </GroupBox>
 
         <StatusBar Grid.Row="4" Margin="0,8,0,0">
+            <StatusBarItem>
+                <Button Command="{Binding ShowRuntimeLogCommand}"
+                        Padding="8,2"
+                        ToolTip="Show runtime log terminal">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text=">_" FontFamily="Consolas" FontWeight="SemiBold"/>
+                    </StackPanel>
+                </Button>
+            </StatusBarItem>
             <StatusBarItem>
                 <ItemsControl ItemsSource="{Binding StatusMessageParts}"
                               ItemTemplate="{StaticResource StatusMessagePartTemplate}">

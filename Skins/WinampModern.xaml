@@ -155,6 +155,7 @@
 
             <Popup x:Name="PART_Popup"
                    Placement="Bottom"
+                   PlacementTarget="{Binding RelativeSource={RelativeSource TemplatedParent}}"
                    AllowsTransparency="True"
                    Focusable="False"
                    IsOpen="{TemplateBinding IsDropDownOpen}"
@@ -164,6 +165,7 @@
                       BorderThickness="1"
                       CornerRadius="10"
                       Padding="4"
+                      MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
                       SnapsToDevicePixels="True">
                 <ScrollViewer SnapsToDevicePixels="True" VerticalScrollBarVisibility="Auto">
                   <ItemsPresenter />
