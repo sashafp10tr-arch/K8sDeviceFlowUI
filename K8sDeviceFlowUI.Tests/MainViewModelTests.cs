@@ -164,8 +164,10 @@ public class MainViewModelTests
             clipboard ?? new FakeClipboardService(),
             parser ?? new RecordingStatusMessageParser(),
             settingsService ?? new FakeAppSettingsService(),
-            new LogFollowManager(),
+            new FakeLogFollowService(),
             new FakeRuntimeLogWindowService(),
+            new FakeSkinService(),
+            new FakeUserDialogService(),
             settingsState ?? new AppSettingsState());
     }
 
@@ -225,6 +227,41 @@ public class MainViewModelTests
     private sealed class FakeRuntimeLogWindowService : IRuntimeLogWindowService
     {
         public void ShowWindow()
+        {
+        }
+    }
+
+    private sealed class FakeLogFollowService : ILogFollowService
+    {
+        public void Start(string namespaceName, string podName, string kubeConfigPath)
+        {
+        }
+
+        public void Stop(string namespaceName, string podName, string kubeConfigPath)
+        {
+        }
+
+        public void ShowWindow(string namespaceName, string podName, string kubeConfigPath)
+        {
+        }
+    }
+
+    private sealed class FakeSkinService : ISkinService
+    {
+        public string CurrentSkinPath => SkinCatalog.DefaultSkin;
+
+        public void ApplySkin(string skinPath)
+        {
+        }
+    }
+
+    private sealed class FakeUserDialogService : IUserDialogService
+    {
+        public void ShowError(string title, string message)
+        {
+        }
+
+        public void ShowInfo(string title, string message)
         {
         }
     }

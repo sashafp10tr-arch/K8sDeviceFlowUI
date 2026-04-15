@@ -5,7 +5,6 @@ using System.ComponentModel;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using System.Windows;
 using System.Windows.Input;
 using K8sDeviceFlowUI.Helpers;
 using K8sDeviceFlowUI.Models;
@@ -23,8 +22,10 @@ public class MainViewModel : ObservableObject
     private readonly IClipboardService _clipboardService;
     private readonly IStatusMessageParser _statusMessageParser;
     private readonly IAppSettingsService _appSettingsService;
-    private readonly LogFollowManager _logFollowManager;
+    private readonly ILogFollowService _logFollowService;
     private readonly IRuntimeLogWindowService _runtimeLogWindowService;
+    private readonly ISkinService _skinService;
+    private readonly IUserDialogService _userDialogService;
     private readonly GeneralSettings _generalSettings;
     private readonly DevelopmentSettings _developmentSettings;
 
@@ -112,7 +113,7 @@ public class MainViewModel : ObservableObject
     public ICommand ClearPodFilterCommand { get; }
     public ICommand CommitPodFilterCommand { get; }
 
-    private string _selectedSkin = SkinManager.CurrentSkinPath;
+    private string _selectedSkin = SkinCatalog.DefaultSkin;
     public string SelectedSkin
     {
         get => _selectedSkin;
@@ -120,7 +121,7 @@ public class MainViewModel : ObservableObject
         {
             if (!SetProperty(ref _selectedSkin, value))
                 return;
-            SkinManager.ApplySkin(_selectedSkin);
+            _skinService.ApplySkin(_selectedSkin);
         }
     }
 
@@ -131,8 +132,10 @@ public class MainViewModel : ObservableObject
         IClipboardService clipboardService,
         IStatusMessageParser statusMessageParser,
         IAppSettingsService appSettingsService,
-        LogFollowManager logFollowManager,
+        ILogFollowService logFollowService,
         IRuntimeLogWindowService runtimeLogWindowService,
+        ISkinService skinService,
+        IUserDialogService userDialogService,
         AppSettingsState settingsState)
     {
         _k8s = k8s;
@@ -141,8 +144,10 @@ public class MainViewModel : ObservableObject
         _clipboardService = clipboardService;
         _statusMessageParser = statusMessageParser;
         _appSettingsService = appSettingsService;
-        _logFollowManager = logFollowManager;
+        _logFollowService = logFollowService;
         _runtimeLogWindowService = runtimeLogWindowService;
+        _skinService = skinService;
+        _userDialogService = userDialogService;
         _generalSettings = settingsState.GeneralSettings;
         _developmentSettings = settingsState.DevelopmentSettings;
         _selectedNamespace = settingsState.SelectedNamespace;
@@ -158,7 +163,7 @@ public class MainViewModel : ObservableObject
         FollowLogsCommand = new RelayCommand<PodInfo?>(FollowLogs);
         ShowRuntimeLogCommand = new RelayCommand(ShowRuntimeLog);
         CopyStatusPartCommand = new RelayCommand<StatusMessagePart?>(CopyStatusPart);
-        ApplySkinCommand = new RelayCommand(() => SkinManager.ApplySkin(SelectedSkin));
+        ApplySkinCommand = new RelayCommand(() => _skinService.ApplySkin(SelectedSkin));
         ClearPodFilterCommand = new RelayCommand(ClearPodFilter);
         CommitPodFilterCommand = new RelayCommand(CommitPodFilter);
 
@@ -198,7 +203,7 @@ public class MainViewModel : ObservableObject
         {
             RuntimeDiagnostics.LogError($"Login/load failed: {ex.Message}");
             StatusMessage = $"Error: {ex.Message}";
-            System.Windows.MessageBox.Show(ex.Message, "Error", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+            _userDialogService.ShowError("Error", ex.Message);
         }
         finally
         {
@@ -237,7 +242,7 @@ public class MainViewModel : ObservableObject
         {
             RuntimeDiagnostics.LogError($"Load pods failed for namespace '{ns}': {ex.Message}");
             StatusMessage = $"Failed to load pods: {ex.Message}";
-            System.Windows.MessageBox.Show(ex.Message, "Error", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+            _userDialogService.ShowError("Error", ex.Message);
         }
         finally
         {
@@ -265,7 +270,7 @@ public class MainViewModel : ObservableObject
         {
             RuntimeDiagnostics.LogError($"Get logs failed for pod '{pod.Name}': {ex.Message}");
             StatusMessage = $"Failed to get logs: {ex.Message}";
-            System.Windows.MessageBox.Show(ex.Message, "Log Error", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+            _userDialogService.ShowError("Log Error", ex.Message);
         }
         finally
         {
@@ -277,7 +282,7 @@ public class MainViewModel : ObservableObject
     {
         if (pod == null)
         {
-            System.Windows.MessageBox.Show("Select a pod first.", "MC Viewer", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+            _userDialogService.ShowInfo("MC Viewer", "Select a pod first.");
             return;
         }
 
@@ -297,7 +302,7 @@ public class MainViewModel : ObservableObject
         {
             RuntimeDiagnostics.LogError($"Open file browser failed for pod '{pod.Name}': {ex.Message}");
             StatusMessage = $"Failed to open file browser: {ex.Message}";
-            System.Windows.MessageBox.Show(ex.Message, "File Browser Error", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+            _userDialogService.ShowError("File Browser Error", ex.Message);
         }
         finally
         {
@@ -331,7 +336,7 @@ public class MainViewModel : ObservableObject
         {
             RuntimeDiagnostics.LogError($"Restart deployment failed for pod '{pod.Name}': {ex.Message}");
             StatusMessage = $"Failed to restart deployment: {ex.Message}";
-            System.Windows.MessageBox.Show(ex.Message, "Restart Error", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+            _userDialogService.ShowError("Restart Error", ex.Message);
         }
         finally
         {
@@ -407,11 +412,10 @@ public class MainViewModel : ObservableObject
 
         if (e.PropertyName == nameof(PodInfo.IsTailFollowEnabled))
         {
-            var key = new LogFollowManager.FollowKey(SelectedNamespace, pod.Name, KubeConfigPath);
             if (pod.IsTailFollowEnabled)
-                _logFollowManager.Start(key);
+                _logFollowService.Start(SelectedNamespace, pod.Name, KubeConfigPath);
             else
-                _logFollowManager.Stop(key);
+                _logFollowService.Stop(SelectedNamespace, pod.Name, KubeConfigPath);
         }
     }
 
@@ -420,8 +424,7 @@ public class MainViewModel : ObservableObject
         if (pod == null)
             return;
 
-        var key = new LogFollowManager.FollowKey(SelectedNamespace, pod.Name, KubeConfigPath);
-        _logFollowManager.ShowWindow(key);
+        _logFollowService.ShowWindow(SelectedNamespace, pod.Name, KubeConfigPath);
     }
 
     private void ShowRuntimeLog()

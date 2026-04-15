@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Helpers\ObservableObject.cs" Link="Helpers\ObservableObject.cs" />
+    <Compile Include="..\Helpers\RelayCommand.cs" Link="Helpers\RelayCommand.cs" />
+    <Compile Include="..\Models\**\*.cs" Link="Models\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\Services\AppSettingsService.cs" Link="Services\AppSettingsService.cs" />
+    <Compile Include="..\Services\IAppSettingsService.cs" Link="Services\IAppSettingsService.cs" />
+    <Compile Include="..\Services\IClipboardService.cs" Link="Services\IClipboardService.cs" />
+    <Compile Include="..\Services\IKubernetesService.cs" Link="Services\IKubernetesService.cs" />
+    <Compile Include="..\Services\ILogViewerService.cs" Link="Services\ILogViewerService.cs" />
+    <Compile Include="..\Services\INotificationService.cs" Link="Services\INotificationService.cs" />
+    <Compile Include="..\Services\IRuntimeLogWindowService.cs" Link="Services\IRuntimeLogWindowService.cs" />
+    <Compile Include="..\Services\IStatusMessageParser.cs" Link="Services\IStatusMessageParser.cs" />
+    <Compile Include="..\Services\KubectlUserFacingMessageFilter.cs" Link="Services\KubectlUserFacingMessageFilter.cs" />
+    <Compile Include="..\Services\KubernetesService.cs" Link="Services\KubernetesService.cs" />
+    <Compile Include="..\Services\RuntimeDiagnostics.cs" Link="Services\RuntimeDiagnostics.cs" />
+    <Compile Include="..\Services\StatusMessageParser.cs" Link="Services\StatusMessageParser.cs" />
+    <Compile Include="..\ViewModels\FileBrowserViewModel.cs" Link="ViewModels\FileBrowserViewModel.cs" />
+    <Compile Include="..\ViewModels\MainViewModel.cs" Link="ViewModels\MainViewModel.cs" />
+  </ItemGroup>
+
+</Project>

@@ -11,7 +11,7 @@ using K8sDeviceFlowUI.Views;
 
 namespace K8sDeviceFlowUI.Services;
 
-public sealed class LogFollowManager : IDisposable
+public sealed class LogFollowManager : ILogFollowService, IDisposable
 {
     private const string KubectlExe = "kubectl";
 
@@ -62,6 +62,15 @@ public sealed class LogFollowManager : IDisposable
         window.Activate();
         window.Focus();
     }
+
+    public void Start(string namespaceName, string podName, string kubeConfigPath)
+        => Start(new FollowKey(namespaceName, podName, kubeConfigPath));
+
+    public void Stop(string namespaceName, string podName, string kubeConfigPath)
+        => Stop(new FollowKey(namespaceName, podName, kubeConfigPath));
+
+    public void ShowWindow(string namespaceName, string podName, string kubeConfigPath)
+        => ShowWindow(new FollowKey(namespaceName, podName, kubeConfigPath));
 
     public void Dispose()
     {

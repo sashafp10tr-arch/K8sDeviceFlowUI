@@ -1,0 +1,19 @@
+<Window x:Class="K8sDeviceFlowUI.Avalonia.Views.TextViewerWindow"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="1100"
+        Height="760"
+        MinWidth="720"
+        MinHeight="480">
+  <Grid RowDefinitions="Auto,*" Margin="14">
+    <TextBlock x:Name="TitleTextBlock" FontSize="16" FontWeight="SemiBold" />
+    <TextBox Grid.Row="1"
+             x:Name="ContentTextBox"
+             Margin="0,12,0,0"
+             AcceptsReturn="True"
+             IsReadOnly="True"
+             TextWrapping="NoWrap"
+             ScrollViewer.VerticalScrollBarVisibility="Auto"
+             ScrollViewer.HorizontalScrollBarVisibility="Auto" />
+  </Grid>
+</Window>

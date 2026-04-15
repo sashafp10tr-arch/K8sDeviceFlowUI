@@ -10,8 +10,33 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="K8sDeviceFlowUI.App\K8sDeviceFlowUI.App.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Remove="Helpers\ObservableObject.cs" />
+    <Compile Remove="Helpers\RelayCommand.cs" />
+    <Compile Remove="K8sDeviceFlowUI.Avalonia\**\*.cs" />
+    <Compile Remove="Models\**\*.cs" />
+    <Compile Remove="Services\AppSettingsService.cs" />
+    <Compile Remove="Services\IAppSettingsService.cs" />
+    <Compile Remove="Services\IClipboardService.cs" />
+    <Compile Remove="Services\IKubernetesService.cs" />
+    <Compile Remove="Services\ILogViewerService.cs" />
+    <Compile Remove="Services\INotificationService.cs" />
+    <Compile Remove="Services\IRuntimeLogWindowService.cs" />
+    <Compile Remove="Services\IStatusMessageParser.cs" />
+    <Compile Remove="Services\KubectlUserFacingMessageFilter.cs" />
+    <Compile Remove="Services\KubernetesService.cs" />
+    <Compile Remove="Services\RuntimeDiagnostics.cs" />
+    <Compile Remove="Services\StatusMessageParser.cs" />
+    <Compile Remove="ViewModels\FileBrowserViewModel.cs" />
+    <Compile Remove="ViewModels\MainViewModel.cs" />
+    <Compile Remove="K8sDeviceFlowUI.App\**\*.cs" />
     <Compile Remove="K8sDeviceFlowUI.Tests\**\*.cs" />
+    <EmbeddedResource Remove="K8sDeviceFlowUI.Avalonia\**\*" />
     <EmbeddedResource Remove="K8sDeviceFlowUI.Tests\**\*" />
+    <None Remove="K8sDeviceFlowUI.Avalonia\**\*" />
     <None Remove="K8sDeviceFlowUI.Tests\**\*" />
   </ItemGroup>
 

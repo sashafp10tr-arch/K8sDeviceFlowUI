@@ -5,6 +5,10 @@ VisualStudioVersion = 17.14.37027.9 d17.14
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "K8sDeviceFlowUI", "K8sDeviceFlowUI.csproj", "{ABFE7386-97C1-89D1-F4DF-EC727C3D51CE}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "K8sDeviceFlowUI.App", "K8sDeviceFlowUI.App\K8sDeviceFlowUI.App.csproj", "{B84CF4B6-7F38-4C59-A3FC-1F3E0D8DF013}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "K8sDeviceFlowUI.Avalonia", "K8sDeviceFlowUI.Avalonia\K8sDeviceFlowUI.Avalonia.csproj", "{D18E0B6A-6B4E-4E1D-A9B7-4D6B4A8DE1F2}"
+EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "K8sDeviceFlowUI.Tests", "K8sDeviceFlowUI.Tests\K8sDeviceFlowUI.Tests.csproj", "{75977437-64E3-4C03-8B91-E4B1779B5633}"
 EndProject
 Global
@@ -17,6 +21,14 @@ Global
 		{ABFE7386-97C1-89D1-F4DF-EC727C3D51CE}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{ABFE7386-97C1-89D1-F4DF-EC727C3D51CE}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{ABFE7386-97C1-89D1-F4DF-EC727C3D51CE}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B84CF4B6-7F38-4C59-A3FC-1F3E0D8DF013}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B84CF4B6-7F38-4C59-A3FC-1F3E0D8DF013}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B84CF4B6-7F38-4C59-A3FC-1F3E0D8DF013}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B84CF4B6-7F38-4C59-A3FC-1F3E0D8DF013}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D18E0B6A-6B4E-4E1D-A9B7-4D6B4A8DE1F2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D18E0B6A-6B4E-4E1D-A9B7-4D6B4A8DE1F2}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D18E0B6A-6B4E-4E1D-A9B7-4D6B4A8DE1F2}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D18E0B6A-6B4E-4E1D-A9B7-4D6B4A8DE1F2}.Release|Any CPU.Build.0 = Release|Any CPU
 		{75977437-64E3-4C03-8B91-E4B1779B5633}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{75977437-64E3-4C03-8B91-E4B1779B5633}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{75977437-64E3-4C03-8B91-E4B1779B5633}.Release|Any CPU.ActiveCfg = Release|Any CPU

@@ -4,7 +4,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:K8sDeviceFlowUI"
-        xmlns:models="clr-namespace:K8sDeviceFlowUI.Models"
+        xmlns:models="clr-namespace:K8sDeviceFlowUI.Models;assembly=K8sDeviceFlowUI.App"
         mc:Ignorable="d"
         Title="K8s Device Flow UI" Height="550" Width="1100">
     <Window.Resources>
@@ -183,22 +183,23 @@
                                     <DropShadowEffect BlurRadius="18" ShadowDepth="4" Opacity="0.28" Color="#000000"/>
                                 </Border.Effect>
                                 <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
 
-                                    <StackPanel>
+                                    <StackPanel Grid.Row="0">
                                         <TextBlock Text="{Binding Name}"
                                                    FontWeight="SemiBold"
                                                    FontSize="14"
                                                    Foreground="{DynamicResource PrimaryTextBrush}"
                                                    TextTrimming="CharacterEllipsis"/>
 
-                                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                        <WrapPanel Margin="0,8,0,0">
                                             <Border x:Name="StatusPill"
                                                     CornerRadius="999"
                                                     Padding="8,3"
+                                                    Margin="0,0,10,4"
                                                     Background="#1A2B1F"
                                                     BorderBrush="#2E5A3C"
                                                     BorderThickness="1">
@@ -209,40 +210,40 @@
                                             </Border>
 
                                             <TextBlock Text="Ready"
-                                                       Margin="10,0,0,0"
+                                                       Margin="0,0,0,4"
                                                        VerticalAlignment="Center"
                                                        FontSize="11"
                                                        Foreground="{DynamicResource MutedTextBrush}"/>
                                             <TextBlock Text="{Binding ReadySummary}"
-                                                       Margin="4,0,0,0"
+                                                       Margin="4,0,10,4"
                                                        VerticalAlignment="Center"
                                                        FontSize="11"
                                                        Foreground="{DynamicResource PrimaryTextBrush}"
                                                        FontWeight="SemiBold"/>
 
                                             <TextBlock Text="Restarts"
-                                                       Margin="10,0,0,0"
+                                                       Margin="0,0,0,4"
                                                        VerticalAlignment="Center"
                                                        FontSize="11"
                                                        Foreground="{DynamicResource MutedTextBrush}"/>
                                             <TextBlock x:Name="RestartText"
                                                        Text="{Binding RestartSummary}"
-                                                       Margin="4,0,0,0"
+                                                       Margin="4,0,10,4"
                                                        VerticalAlignment="Center"
                                                        FontSize="11"
                                                        Foreground="{DynamicResource PrimaryTextBrush}"/>
 
                                             <TextBlock Text="Age"
-                                                       Margin="10,0,0,0"
+                                                       Margin="0,0,0,4"
                                                        VerticalAlignment="Center"
                                                        FontSize="11"
                                                        Foreground="{DynamicResource MutedTextBrush}"/>
                                             <TextBlock Text="{Binding RunningTime}"
-                                                       Margin="4,0,0,0"
+                                                       Margin="4,0,0,4"
                                                        VerticalAlignment="Center"
                                                        FontSize="11"
                                                        Foreground="{DynamicResource PrimaryTextBrush}"/>
-                                        </StackPanel>
+                                        </WrapPanel>
 
                                         <TextBlock x:Name="CrashHint"
                                                    Text="Crash detected. Use Logs or MC Viewer for investigation."
@@ -263,17 +264,45 @@
                                         </StackPanel>
                                     </StackPanel>
 
-                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Grid Grid.Row="1" Margin="0,12,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+
                                         <Button Content="Logs"
+                                                Grid.Row="0"
+                                                Grid.Column="0"
                                                 Style="{DynamicResource CardButtonStyle}"
                                                 Command="{Binding DataContext.ViewLogsCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                CommandParameter="{Binding}"/>
+                                                CommandParameter="{Binding}"
+                                                HorizontalAlignment="Stretch"
+                                                Margin="0,0,8,8"/>
                                         <Button Content="Restart"
+                                                Grid.Row="0"
+                                                Grid.Column="1"
                                             Style="{DynamicResource CardButtonStyle}"
                                             Command="{Binding DataContext.RestartPodCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                             CommandParameter="{Binding}"
-                                            Margin="10,0,0,0"/>
-                                        <StackPanel Orientation="Vertical" Margin="10,0,0,0" VerticalAlignment="Center">
+                                                HorizontalAlignment="Stretch"
+                                                Margin="8,0,0,8"/>
+                                        <Button Content="MC Viewer"
+                                                Grid.Row="1"
+                                                Grid.Column="0"
+                                                Style="{DynamicResource CardButtonStyle}"
+                                                Command="{Binding DataContext.ViewMcLikeViewerCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding}"
+                                                HorizontalAlignment="Stretch"
+                                                Margin="0,0,8,0"/>
+                                        <StackPanel Grid.Row="1"
+                                                    Grid.Column="1"
+                                                    Orientation="Vertical"
+                                                    Margin="8,0,0,0"
+                                                    VerticalAlignment="Center">
                                             <CheckBox Content="tail -f"
                                                       Foreground="{DynamicResource MutedTextBrush}"
                                                       IsChecked="{Binding IsTailFollowEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -281,7 +310,8 @@
                                             <Button Content="Follow"
                                                     Style="{DynamicResource CardButtonStyle}"
                                                     Command="{Binding DataContext.FollowLogsCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                    CommandParameter="{Binding}">
+                                                    CommandParameter="{Binding}"
+                                                    HorizontalAlignment="Stretch">
                                                 <Button.Visibility>
                                                     <Binding Path="IsTailFollowEnabled">
                                                         <Binding.Converter>
@@ -291,12 +321,7 @@
                                                 </Button.Visibility>
                                             </Button>
                                         </StackPanel>
-                                        <Button Content="MC Viewer"
-                                                Style="{DynamicResource CardButtonStyle}"
-                                                Command="{Binding DataContext.ViewMcLikeViewerCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                CommandParameter="{Binding}"
-                                                Margin="10,0,0,0"/>
-                                    </StackPanel>
+                                    </Grid>
                                 </Grid>
                                 <Border.Style>
                                     <Style TargetType="{x:Type Border}">

@@ -46,7 +46,7 @@ public sealed class AppSettingsService : IAppSettingsService
         var selectedKubeConfig = ResolveSelectedValue(generalSettings.KubeConfigHistory, developmentSettings.DefaultKubeConfigPath);
         // Prefer configured default (DevelopmentSettings), then last selected, then current skin.
         // Note: skin values are stored as relative XAML paths like "Skins/WinampClassic.xaml".
-        var selectedSkin = FirstNonEmpty(developmentSettings.DefaultSkin, generalSettings.SelectedSkin, SkinManager.CurrentSkinPath, SkinManager.WinampClassic);
+        var selectedSkin = FirstNonEmpty(developmentSettings.DefaultSkin, generalSettings.SelectedSkin, SkinCatalog.DefaultSkin);
 
         return new AppSettingsState
         {
@@ -68,7 +68,7 @@ public sealed class AppSettingsService : IAppSettingsService
 
         var defaultNamespace = NormalizeValue(state.SelectedNamespace) ?? NormalizeValue(state.DevelopmentSettings.DefaultNamespace);
         var defaultKubeConfig = NormalizeValue(state.KubeConfigPath) ?? NormalizeValue(state.DevelopmentSettings.DefaultKubeConfigPath);
-        var defaultSkin = FirstNonEmpty(state.SelectedSkin, state.DevelopmentSettings.DefaultSkin, state.GeneralSettings.SelectedSkin, SkinManager.WinampClassic);
+        var defaultSkin = FirstNonEmpty(state.SelectedSkin, state.DevelopmentSettings.DefaultSkin, state.GeneralSettings.SelectedSkin, SkinCatalog.DefaultSkin);
 
         state.GeneralSettings.SelectedSkin = defaultSkin;
         state.GeneralSettings.NamespaceHistory = MergeHistory(state.GeneralSettings.NamespaceHistory, state.NamespaceHistory, defaultNamespace);
