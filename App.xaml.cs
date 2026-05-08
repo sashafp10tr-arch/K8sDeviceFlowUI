@@ -18,9 +18,9 @@ public partial class App : System.Windows.Application
 
         // Simple service locator – for real DI use something like Microsoft.Extensions.DependencyInjection
         var kubernetes = new Services.KubernetesService();
-        var logViewer = new Services.LogViewerService();
         _notificationService = new Services.NotificationService();
         var clipboardService = new Services.ClipboardService();
+        var logViewer = new Services.LogViewerService(clipboardService, _notificationService);
         var statusMessageParser = new Services.StatusMessageParser();
         var settingsService = new Services.AppSettingsService();
         var skinService = new Services.SkinService();

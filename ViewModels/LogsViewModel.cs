@@ -15,6 +15,7 @@ namespace K8sDeviceFlowUI.ViewModels;
 public class LogsViewModel : ObservableObject
 {
     private readonly ILogViewerService _logViewerService;
+    private readonly LogCopyService _logCopyService;
 
     private string _podName = string.Empty;
     public string PodName
@@ -46,18 +47,20 @@ public class LogsViewModel : ObservableObject
 
     public ICommand OpenExternalCommand { get; }
     public ICommand SearchCommand { get; }
+    public ICommand CopyLogsCommand { get; }
 
-    public LogsViewModel(string podName, string logContent)
+    public LogsViewModel(string podName, string logContent, ILogViewerService logViewerService, LogCopyService logCopyService)
     {
         PodName = podName;
         LogContent = logContent;
         SearchText = string.Empty;
 
-        // For now, keep it simple (you can swap this to constructor injection later).
-        _logViewerService = new LogViewerService();
+        _logViewerService = logViewerService;
+        _logCopyService = logCopyService;
 
         OpenExternalCommand = new RelayCommand(() => _logViewerService.OpenInExternalViewer(LogContent));
         SearchCommand = new RelayCommand(UpdateDocumentFromSearch);
+        CopyLogsCommand = new RelayCommand(() => _logCopyService.Copy(LogContent));
 
         UpdateDocumentFromSearch();
     }

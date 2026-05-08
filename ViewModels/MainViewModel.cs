@@ -106,6 +106,7 @@ public class MainViewModel : ObservableObject
     public ICommand ViewLogsCommand { get; }
     public ICommand ViewMcLikeViewerCommand { get; }
     public ICommand RestartPodCommand { get; }
+    public ICommand DeletePodCommand { get; }
     public ICommand FollowLogsCommand { get; }
     public ICommand ShowRuntimeLogCommand { get; }
     public ICommand CopyStatusPartCommand { get; }
@@ -161,6 +162,7 @@ public class MainViewModel : ObservableObject
         ViewMcLikeViewerCommand = new AsyncRelayCommand<PodInfo?>(ViewMcLikeViewer);
         RestartPodCommand = new AsyncRelayCommand<PodInfo?>(RestartPod);
         FollowLogsCommand = new RelayCommand<PodInfo?>(FollowLogs);
+        DeletePodCommand = new AsyncRelayCommand<PodInfo?>(DeletePod);
         ShowRuntimeLogCommand = new RelayCommand(ShowRuntimeLog);
         CopyStatusPartCommand = new RelayCommand<StatusMessagePart?>(CopyStatusPart);
         ApplySkinCommand = new RelayCommand(() => _skinService.ApplySkin(SelectedSkin));
@@ -337,6 +339,44 @@ public class MainViewModel : ObservableObject
             RuntimeDiagnostics.LogError($"Restart deployment failed for pod '{pod.Name}': {ex.Message}");
             StatusMessage = $"Failed to restart deployment: {ex.Message}";
             _userDialogService.ShowError("Restart Error", ex.Message);
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    private async Task DeletePod(PodInfo? pod)
+    {
+        if (pod == null)
+            return;
+
+        var kubeConfigPath = string.IsNullOrWhiteSpace(KubeConfigPath) ? string.Empty : KubeConfigPath;
+        if (string.IsNullOrWhiteSpace(kubeConfigPath))
+            throw new ArgumentException("Please provide a kubeconfig path.");
+
+        var confirmed = await _userDialogService.ShowConfirmationAsync(
+            "Delete Pod",
+            $"Are you sure you want to delete pod '{pod.Name}'?\n\nThis will stop the pod immediately. If it belongs to a deployment, Kubernetes will restart it automatically.");
+
+        if (!confirmed)
+            return;
+
+        IsLoading = true;
+        StatusMessage = $"Deleting pod {pod.Name}...";
+
+        try
+        {
+            await _k8s.DeletePodAsync(pod.Name, SelectedNamespace, kubeConfigPath, null);
+            StatusMessage = $"Pod '{pod.Name}' deleted.";
+            _notificationService.ShowNotification("Pod deleted", $"Pod deleted: {pod.Name}");
+            await LoadPods();
+        }
+        catch (Exception ex)
+        {
+            RuntimeDiagnostics.LogError($"Delete pod failed for pod '{pod.Name}': {ex.Message}");
+            StatusMessage = $"Failed to delete pod: {ex.Message}";
+            _userDialogService.ShowError("Delete Error", ex.Message);
         }
         finally
         {

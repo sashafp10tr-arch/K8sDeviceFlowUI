@@ -8,9 +8,12 @@
             <Label Content="Search:" VerticalAlignment="Center"/>
             <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Width="240" Margin="5,0"/>
             <Button Content="Find" Command="{Binding SearchCommand}" Margin="5,0"/>
+            <Button Content="Copy All"
+                Command="{Binding CopyLogsCommand}"
+                Margin="20,0,0,0"/>
             <Button Content="Open in External Viewer"
                     Command="{Binding OpenExternalCommand}"
-                    Margin="20,0,0,0"/>
+                Margin="8,0,0,0"/>
         </StackPanel>
 
         <FlowDocumentScrollViewer Document="{Binding LogDocument}"

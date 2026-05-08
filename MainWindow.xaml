@@ -272,6 +272,7 @@
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto"/>
                                             <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
                                         </Grid.RowDefinitions>
 
                                         <Button Content="Logs"
@@ -321,6 +322,20 @@
                                                 </Button.Visibility>
                                             </Button>
                                         </StackPanel>
+                                        <Button Content="DEL POD"
+                                                Grid.Row="2"
+                                                Grid.Column="0"
+                                                Grid.ColumnSpan="2"
+                                                Style="{DynamicResource CardButtonStyle}"
+                                                Background="#7F1D1D"
+                                                BorderBrush="#EF4444"
+                                                Foreground="White"
+                                                FontSize="10"
+                                                Padding="4,2"
+                                                Command="{Binding DataContext.DeletePodCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding}"
+                                                HorizontalAlignment="Right"
+                                                Margin="0,6,0,0"/>
                                     </Grid>
                                 </Grid>
                                 <Border.Style>

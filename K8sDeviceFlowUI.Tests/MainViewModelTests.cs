@@ -184,6 +184,9 @@ public class MainViewModelTests
 
         public Task RolloutRestartDeploymentAsync(string deploymentName, string namespaceName, string kubeConfigPath, IProgress<string>? kubectlOutputProgress, CancellationToken ct = default)
             => Task.CompletedTask;
+
+        public Task DeletePodAsync(string podName, string namespaceName, string kubeConfigPath, IProgress<string>? kubectlOutputProgress, CancellationToken ct = default)
+            => Task.CompletedTask;
     }
 
     private sealed class FakeLogViewerService : ILogViewerService
@@ -257,6 +260,8 @@ public class MainViewModelTests
 
     private sealed class FakeUserDialogService : IUserDialogService
     {
+        public bool ConfirmResult { get; set; } = true;
+
         public void ShowError(string title, string message)
         {
         }
@@ -264,6 +269,9 @@ public class MainViewModelTests
         public void ShowInfo(string title, string message)
         {
         }
+
+        public Task<bool> ShowConfirmationAsync(string title, string message)
+            => Task.FromResult(ConfirmResult);
     }
 
     private sealed class FakeStatusMessageParser : IStatusMessageParser

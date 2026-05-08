@@ -14,6 +14,7 @@
     <Compile Include="..\Services\IAppSettingsService.cs" Link="Services\IAppSettingsService.cs" />
     <Compile Include="..\Services\IClipboardService.cs" Link="Services\IClipboardService.cs" />
     <Compile Include="..\Services\IKubernetesService.cs" Link="Services\IKubernetesService.cs" />
+    <Compile Include="..\Services\LogCopyService.cs" Link="Services\LogCopyService.cs" />
     <Compile Include="..\Services\ILogViewerService.cs" Link="Services\ILogViewerService.cs" />
     <Compile Include="..\Services\INotificationService.cs" Link="Services\INotificationService.cs" />
     <Compile Include="..\Services\IRuntimeLogWindowService.cs" Link="Services\IRuntimeLogWindowService.cs" />

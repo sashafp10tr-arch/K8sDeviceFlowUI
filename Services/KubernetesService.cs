@@ -206,6 +206,32 @@ public class KubernetesService : IKubernetesService
             throw new InvalidOperationException($"kubectl rollout restart failed: {stdErr}".Trim());
     }
 
+    public async Task DeletePodAsync(
+        string podName,
+        string namespaceName,
+        string kubeConfigPath,
+        IProgress<string>? kubectlOutputProgress,
+        CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(podName))
+            throw new ArgumentException("podName is required.", nameof(podName));
+        if (string.IsNullOrWhiteSpace(namespaceName))
+            namespaceName = "default";
+        if (string.IsNullOrWhiteSpace(kubeConfigPath))
+            throw new ArgumentException("kubeConfigPath is required.", nameof(kubeConfigPath));
+
+        var args = $"-n \"{namespaceName}\" --kubeconfig \"{kubeConfigPath}\" delete pod \"{podName}\"";
+
+        var (exitCode, _, stdErr) = await RunKubectlAsync(
+            args,
+            $"kubectl delete pod='{podName}' namespace='{namespaceName}'",
+            kubectlOutputProgress,
+            ct).ConfigureAwait(false);
+
+        if (exitCode != 0)
+            throw new InvalidOperationException($"kubectl delete pod failed: {stdErr}".Trim());
+    }
+
     internal static PodInfo MapPodInfo(PodDto pod)
     {
         var containerStatuses = pod.Status?.ContainerStatuses ?? new List<ContainerStatusDto>();

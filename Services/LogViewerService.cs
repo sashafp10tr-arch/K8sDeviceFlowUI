@@ -10,9 +10,16 @@ namespace K8sDeviceFlowUI.Services;
 
 public class LogViewerService : ILogViewerService
 {
+    private readonly LogCopyService _logCopyService;
+
+    public LogViewerService(IClipboardService clipboardService, INotificationService notificationService)
+    {
+        _logCopyService = new LogCopyService(clipboardService, notificationService);
+    }
+
     public Task ShowLogsAsync(string podName, string logContent)
     {
-        var vm = new LogsViewModel(podName, logContent);
+        var vm = new LogsViewModel(podName, logContent, this, _logCopyService);
         var window = new LogsWindow { DataContext = vm };
         window.ShowDialog();
         return Task.CompletedTask;

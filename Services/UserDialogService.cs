@@ -11,4 +11,10 @@ public sealed class UserDialogService : IUserDialogService
     {
         System.Windows.MessageBox.Show(message, title, System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
     }
+
+    public Task<bool> ShowConfirmationAsync(string title, string message)
+    {
+        var result = System.Windows.MessageBox.Show(message, title, System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning);
+        return Task.FromResult(result == System.Windows.MessageBoxResult.Yes);
+    }
 }

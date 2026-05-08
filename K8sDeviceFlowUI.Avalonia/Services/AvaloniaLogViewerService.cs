@@ -13,11 +13,13 @@ public sealed class AvaloniaLogViewerService : ILogViewerService
 {
     private readonly Func<Window?> _ownerProvider;
     private readonly INotificationService _notificationService;
+    private readonly LogCopyService _logCopyService;
 
-    public AvaloniaLogViewerService(Func<Window?> ownerProvider, INotificationService notificationService)
+    public AvaloniaLogViewerService(Func<Window?> ownerProvider, INotificationService notificationService, IClipboardService clipboardService)
     {
         _ownerProvider = ownerProvider;
         _notificationService = notificationService;
+        _logCopyService = new LogCopyService(clipboardService, notificationService);
     }
 
     public Task ShowLogsAsync(string podName, string logContent)
@@ -70,7 +72,7 @@ public sealed class AvaloniaLogViewerService : ILogViewerService
     {
         return Dispatcher.UIThread.InvokeAsync(() =>
         {
-            var window = new TextViewerWindow(title, content);
+            var window = new TextViewerWindow(title, content, _logCopyService);
             var owner = _ownerProvider();
             if (owner != null)
                 window.Show(owner);

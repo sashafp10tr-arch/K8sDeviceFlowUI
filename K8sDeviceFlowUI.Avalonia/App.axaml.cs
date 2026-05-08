@@ -35,7 +35,7 @@ public partial class App : Application
             var dialogService = new AvaloniaUserDialogService(() => desktop.MainWindow);
             var notificationService = new AvaloniaNotificationService(dialogService);
             var runtimeLogWindowService = new AvaloniaRuntimeLogWindowService(notificationService);
-            var logViewerService = new AvaloniaLogViewerService(() => desktop.MainWindow, notificationService);
+            var logViewerService = new AvaloniaLogViewerService(() => desktop.MainWindow, notificationService, clipboardService);
             var logFollowService = new AvaloniaLogFollowService(notificationService);
 
             _mainViewModel = new MainViewModel(

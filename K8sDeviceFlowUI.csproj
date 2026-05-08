@@ -22,6 +22,7 @@
     <Compile Remove="Services\IAppSettingsService.cs" />
     <Compile Remove="Services\IClipboardService.cs" />
     <Compile Remove="Services\IKubernetesService.cs" />
+    <Compile Remove="Services\LogCopyService.cs" />
     <Compile Remove="Services\ILogViewerService.cs" />
     <Compile Remove="Services\INotificationService.cs" />
     <Compile Remove="Services\IRuntimeLogWindowService.cs" />

@@ -24,6 +24,28 @@ public sealed class AvaloniaUserDialogService : IUserDialogService
         Show(title, message);
     }
 
+    public Task<bool> ShowConfirmationAsync(string title, string message)
+    {
+        var tcs = new TaskCompletionSource<bool>();
+        Dispatcher.UIThread.Post(async () =>
+        {
+            try
+            {
+                var window = new ConfirmWindow(title, message);
+                var owner = _ownerProvider();
+                bool result = false;
+                if (owner != null)
+                    result = await window.ShowDialog<bool>(owner);
+                tcs.SetResult(result);
+            }
+            catch (Exception ex)
+            {
+                tcs.SetException(ex);
+            }
+        });
+        return tcs.Task;
+    }
+
     private void Show(string title, string message)
     {
         Dispatcher.UIThread.Post(() =>

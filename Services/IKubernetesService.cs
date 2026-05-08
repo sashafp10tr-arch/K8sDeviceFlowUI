@@ -34,5 +34,12 @@ public interface IKubernetesService
         string kubeConfigPath,
         IProgress<string>? kubectlOutputProgress,
         CancellationToken ct = default);
+
+    Task DeletePodAsync(
+        string podName,
+        string namespaceName,
+        string kubeConfigPath,
+        IProgress<string>? kubectlOutputProgress,
+        CancellationToken ct = default);
 }
 

@@ -111,7 +111,7 @@
                            IsVisible="{Binding HasWarningState}"
                            Text="Warning state detected. Use logs or the file browser to investigate." />
 
-                <Grid Grid.RowSpan="3" Grid.Column="1" Margin="16,0,0,0" RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,Auto">
+                <Grid Grid.RowSpan="3" Grid.Column="1" Margin="16,0,0,0" RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="Auto,Auto">
                   <Button Grid.Row="0" Grid.Column="0"
                     Margin="0,0,8,8"
                           MinWidth="92"
@@ -135,6 +135,17 @@
                           Command="{Binding #RootWindow.DataContext.FollowLogsCommand}"
                           CommandParameter="{Binding}"
                           Content="Follow" />
+                  <Button Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2"
+                          Margin="0,6,0,0"
+                          Padding="6,2"
+                          Background="#7F1D1D"
+                          BorderBrush="#EF4444"
+                          Foreground="White"
+                          FontSize="10"
+                          Command="{Binding #RootWindow.DataContext.DeletePodCommand}"
+                          CommandParameter="{Binding}"
+                          Content="DEL POD"
+                          HorizontalAlignment="Right" />
                 </Grid>
               </Grid>
             </Border>
